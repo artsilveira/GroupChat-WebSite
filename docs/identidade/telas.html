@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direção 4 no perfil e na página de um jogo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400..600&family=Schibsted+Grotesk:wght@400..700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #cfd3d8; color: #20242e; font-family: "Schibsted Grotesk", system-ui, sans-serif; font-size: 16px; line-height: 1.4; padding: 32px 20px 64px; }
+  .bar { max-width: 798px; margin: 0 auto 24px; }
+  .bar button { background: #fff; border: 1px solid #8f97a5; border-radius: 8px; padding: 9px 16px; font: inherit; font-weight: 600; color: inherit; cursor: pointer; }
+  .page { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 375px)); gap: 40px 48px; justify-content: center; align-items: start; }
+  h1 { font-size: 20px; font-weight: 700; margin: 0 4px 12px; }
+  button:focus-visible { outline: 3px solid #1b4dff; outline-offset: 2px; }
+
+  .phone { --bg: #f4f5f5; --sf: #fff; --tx: #1f272b; --mt: #5b676c; --ln: #dce1e2; --av: #dfe4e5; --photo: #d5dbdd; --mine: #c9e2d3; border-radius: 32px; overflow: hidden; background: var(--bg); color: var(--tx); }
+  .dark .phone { --bg: #1d2327; --sf: #283035; --tx: #eceeed; --mt: #a5b0b3; --ln: #39444a; --av: #3a454b; --photo: #333d42; --mine: #2b5444; }
+  .phone button { font: inherit; color: inherit; cursor: pointer; }
+  .in { padding: 26px 18px 34px; display: grid; gap: 34px; }
+  h3 { font-size: 18px; font-weight: 600; margin-bottom: 12px; }
+  b { font-weight: 600; }
+  .soft { color: var(--mt); font-size: 15px; }
+  .face { border-radius: 50%; background: var(--av); display: grid; place-items: center; font-weight: 600; flex: none; width: 32px; height: 32px; font-size: 14px; }
+  .photo { background: var(--photo); color: var(--mt); display: grid; place-items: center; font-size: 13px; text-align: center; }
+  blockquote { font-family: Newsreader, Georgia, serif; font-weight: 500; font-size: 27px; line-height: 1.18; text-wrap: balance; }
+  .react { margin-top: 6px; font-size: 15px; color: var(--mt); display: flex; gap: 14px; }
+  .react b { color: var(--tx); }
+  .plain { border: 1px solid var(--ln); background: transparent; border-radius: 12px; padding: 11px 14px; font-weight: 600; width: 100%; }
+  .main { border: 0; background: #f0b849; color: #2a1e05 !important; border-radius: 12px; padding: 12px 14px; font-weight: 600; width: 100%; }
+  .link { background: none; border: 0; padding: 6px 0; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--mt); }
+  .nav { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--ln); padding: 12px 18px 18px; font-weight: 500; font-size: 15px; color: var(--mt); }
+  .nav b { color: var(--tx); font-weight: 700; }
+  .nav button { width: 46px; height: 46px; border: 0; border-radius: 50%; background: #f0b849; color: #2a1e05; font-size: 26px; line-height: 1; }
+
+  /* Perfil */
+  .cover { height: 138px; background: var(--mine); }
+  .cover.photo { background: var(--photo); }
+  .hello { padding: 0 18px; }
+  .hello .photo { width: 96px; height: 96px; border-radius: 50%; border: 4px solid var(--bg); margin: -52px 0 10px -4px; position: relative; }
+  .hello strong { display: block; font-size: 32px; line-height: 1.1; font-weight: 700; }
+  .title + .title { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--ln); }
+  .title b { display: block; font-size: 21px; line-height: 1.2; }
+  .word blockquote { font-size: 22px; line-height: 1.28; }
+  .word { margin-bottom: 18px; }
+  .said + .said { margin-top: 22px; }
+  .count { font-size: 18px; font-weight: 600; margin-bottom: 10px; }
+  .lines { display: grid; gap: 6px; }
+  .lines div { display: flex; justify-content: space-between; gap: 12px; }
+  .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+  .shots .photo { aspect-ratio: 1; border-radius: 12px; }
+
+  /* Jogo */
+  .game { display: flex; gap: 16px; align-items: flex-end; }
+  .game .photo { width: 92px; height: 122px; border-radius: 12px; flex: none; }
+  .game strong { display: block; font-size: 32px; line-height: 1.1; font-weight: 700; }
+  .rec { display: flex; gap: 12px; align-items: center; }
+  .rec > div { flex: 1; }
+  .focus { background: var(--sf); border-radius: 20px; padding: 18px; margin: 18px 0; }
+  .focus .rec { margin-bottom: 14px; }
+  .focus .face { width: 44px; height: 44px; font-size: 17px; }
+  .focus .big { font-size: 20px; font-weight: 600; line-height: 1.2; }
+  .focus p { margin-bottom: 14px; }
+  .talk { position: relative; display: grid; gap: 16px; padding-left: 0; }
+  .talk::before { content: ""; position: absolute; left: 15.5px; top: 10px; bottom: 10px; width: 1px; background: var(--ln); }
+  .event { position: relative; padding-left: 44px; color: var(--mt); font-size: 15px; }
+  .event::before { content: ""; position: absolute; left: 11.5px; top: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--bg); border: 2px solid var(--mt); }
+  .msg { position: relative; display: flex; gap: 12px; }
+  .msg b { display: block; font-size: 15px; }
+  .write { margin-top: 20px; text-align: left; color: var(--mt) !important; font-weight: 400; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body class="dark">
+<div class="bar"><button id="theme">Ver no claro</button> <button id="toggle-cover">Ver perfil sem capa</button></div>
+<main class="page">
+
+  <section>
+    <h1>Perfil do Caio, visto por um amigo</h1>
+    <div class="phone">
+      <div class="cover photo" id="cover">imagem de capa enviada pelo Caio</div>
+      <div class="hello">
+        <div class="photo">foto</div>
+        <div><strong>Caio</strong>Vendo Ruptura</div>
+      </div>
+      <div class="in">
+        <div>
+          <h3>Títulos</h3>
+          <div class="title"><b>Sem relógio</b><span class="soft">Quem mais atrasa?, novembro</span></div>
+          <div class="title"><b>Advogado do diabo</b><span class="soft">Quem discorda só para discordar?, maio</span></div>
+        </div>
+        <div>
+          <h3>Depoimentos</h3>
+          <div class="word"><blockquote>Chega atrasado, mas chega com comida.</blockquote><span class="soft">Bia</span></div>
+          <div class="word"><blockquote>A única pessoa que discute com o GPS e ganha.</blockquote><span class="soft">Ana</span></div>
+          <button class="plain">Escrever depoimento</button>
+        </div>
+        <div>
+          <h3>Frases</h3>
+          <div class="said"><blockquote>"Chego em dez minutos."</blockquote><div class="react"><span><b>mentira</b> 6</span><span>julho</span></div></div>
+          <div class="said"><blockquote>"Não tô perdendo, tô estudando o adversário."</blockquote><div class="react"><span><b>kkkkk</b> 5</span><span>dezembro</span></div></div>
+        </div>
+        <div>
+          <h3>Estante</h3>
+          <div class="count">6 terminados, 4 abandonados</div>
+          <div class="lines">
+            <div><span>Terminou <b>Dark</b></span><span class="soft">dezembro</span></div>
+            <div><span>Começou <b>Ruptura</b></span><span class="soft">dezembro</span></div>
+            <div><span>Abandonou <b>Hades</b></span><span class="soft">agosto</span></div>
+          </div>
+        </div>
+        <div>
+          <h3>Publicações</h3>
+          <div class="shots"><div class="photo">foto</div><div class="photo">foto</div><div class="photo">foto</div></div>
+          <button class="link">Ver as 7</button>
+        </div>
+      </div>
+      <div class="nav"><span>Início</span><span>Estante</span><button aria-label="Criar">+</button><b>Pessoas</b><span>História</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h1>Página de um jogo, vista pelo Davi</h1>
+    <div class="phone">
+      <div class="in">
+        <div class="game">
+          <div class="photo">capa</div>
+          <div><strong>Hades</strong><span class="soft">Jogo, 3 pessoas</span></div>
+        </div>
+        <div>
+          <div class="rec"><span class="face">D</span><div><b>Você</b><div class="soft">Terminou em março, nota 9</div></div></div>
+          <div class="focus">
+            <div class="rec"><span class="face">A</span><div><div class="big">Ana está jogando há 40 dias</div></div></div>
+            <p class="soft" id="names" aria-live="polite">Bia e Caio cobraram</p>
+            <button class="main" id="charge">Cobrar Ana</button>
+            <button class="plain" id="send" hidden>Enviar no WhatsApp</button>
+          </div>
+          <div class="rec"><span class="face">C</span><div><b>Caio</b><div class="soft">Abandonou em agosto, nota 6</div></div><span class="react" style="margin:0"><span><b>kkkkk</b> 4</span></span></div>
+        </div>
+        <div>
+          <h3>Conversa</h3>
+          <div class="talk">
+            <div class="event">Davi terminou, março</div>
+            <div class="msg"><span class="face">B</span><div><b>Bia</b>obrigada por terminar pela gente</div></div>
+            <div class="event">Caio abandonou, agosto</div>
+            <div class="msg"><span class="face">E</span><div><b>Edu</b>descanse em paz, foram duas horas lindas</div></div>
+            <div class="event">Ana começou, novembro</div>
+            <div class="event">Bia e Caio cobraram Ana, ontem</div>
+            <div class="msg"><span class="face">A</span><div><b>Ana</b>tô só dando um tempo</div></div>
+            <div class="event" id="event" hidden>Você cobrou Ana, agora</div>
+          </div>
+          <button class="plain write">Comentar</button>
+        </div>
+      </div>
+      <div class="nav"><span>Início</span><b>Estante</b><button aria-label="Criar">+</button><span>Pessoas</span><span>História</span></div>
+    </div>
+  </section>
+
+</main>
+<script>
+  const byId = (id) => document.getElementById(id);
+  byId('theme').addEventListener('click', () => {
+    byId('theme').textContent = document.body.classList.toggle('dark') ? 'Ver no claro' : 'Ver no escuro';
+  });
+  byId('toggle-cover').addEventListener('click', () => {
+    const hasCover = byId('cover').classList.toggle('photo');
+    byId('cover').textContent = hasCover ? 'imagem de capa enviada pelo Caio' : '';
+    byId('toggle-cover').textContent = hasCover ? 'Ver perfil sem capa' : 'Ver perfil com capa';
+  });
+  byId('charge').addEventListener('click', () => {
+    byId('names').textContent = 'Bia, Caio e você cobraram';
+    byId('charge').hidden = true;
+    byId('send').hidden = false;
+    byId('event').hidden = false;
+  });
+</script>
+</body>
+</html>

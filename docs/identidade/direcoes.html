@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Três direções visuais para o Início</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Gabarito:wght@400..900&family=Onest:wght@400..700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ana: #ff7a5c; --bia: #ffc53d; --caio: #5bc98c; --davi: #6ea8ff; --edu: #c79bff;
+    --fe: #ff9bc8; --gui: #4fd0d6; --isa: #d4e157; --leo: #e0a374;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #d9dce1; color: #20242e; font-family: Onest, system-ui, sans-serif; padding: 32px 20px 64px; }
+  .page { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 375px)); gap: 40px 32px; justify-content: center; align-items: start; }
+  .intro { min-height: 124px; padding: 0 4px 16px; font-size: 15px; line-height: 1.45; }
+  .intro h2 { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+  .phone { border-radius: 32px; overflow: hidden; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #1b4dff; outline-offset: 2px; }
+  .photo { display: grid; place-items: center; font-size: 14px; }
+  .nav { display: flex; justify-content: space-between; align-items: center; }
+
+  /* Direção 1 */
+  .d1 { background: #fff; color: #20242e; font-family: Gabarito, system-ui, sans-serif; font-size: 16px; line-height: 1.35; }
+  .d1 .in { padding: 22px 18px; display: grid; gap: 30px; }
+  .d1 .top { display: flex; justify-content: space-between; align-items: center; }
+  .d1 .top strong { font-size: 24px; font-weight: 800; }
+  .d1 h3 { font-size: 19px; font-weight: 700; margin-bottom: 12px; }
+  .d1 .who { width: 32px; height: 32px; border-radius: 50%; background: var(--c); display: grid; place-items: center; font-weight: 700; font-size: 15px; flex: none; }
+  .d1 .line { display: flex; gap: 10px; align-items: center; }
+  .d1 .line + .line { margin-top: 10px; }
+  .d1 .soft { color: #5c6475; }
+  .d1 .say { background: #eceef2; border-radius: 22px; padding: 22px 18px 18px; transition: background-color .6s ease; }
+  .d1 .say blockquote { font-size: 31px; line-height: 1.08; font-weight: 700; margin: 6px 0 20px; text-wrap: balance; }
+  .d1 .opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .d1 .opts button { border: 0; border-radius: 12px; background: var(--c); padding: 13px 0; font-weight: 700; }
+  .d1 .answer { display: none; font-size: 21px; font-weight: 700; }
+  .d1 .answer span { display: block; font-size: 16px; font-weight: 400; margin-top: 2px; }
+  .d1 .say.open { background: var(--caio); }
+  .d1 .say.open .opts, .d1 .say.open .count { display: none; }
+  .d1 .say.open .answer { display: block; }
+  .d1 .poll { margin-top: 20px; }
+  .d1 .poll b { display: block; font-size: 18px; margin-bottom: 10px; }
+  .d1 .row { margin-top: 10px; }
+  .d1 .votes { display: flex; gap: 3px; margin-top: 5px; }
+  .d1 .votes i { flex: 0 0 23%; height: 30px; background: var(--c); border-radius: 7px; font-style: normal; font-weight: 600; font-size: 14px; display: grid; place-items: center; }
+  .d1 .post { border-radius: 22px; overflow: hidden; margin-bottom: 16px; }
+  .d1 .post .photo { height: 190px; background: #c9ced8; color: #4b5263; }
+  .d1 .post div:last-child { padding: 13px 18px 15px; background: var(--bia); }
+  .d1 .post b { font-size: 19px; display: block; }
+  .d1 .now { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 10px; }
+  .d1 .now .line + .line { margin-top: 0; }
+  .d1 .now b { display: block; line-height: 1.15; }
+  .d1 .old { background: var(--gui); border-radius: 22px; padding: 22px 18px; }
+  .d1 .old blockquote { font-size: 31px; line-height: 1.08; font-weight: 700; margin-bottom: 14px; }
+  .d1 .nav { padding: 14px 18px 20px; border-top: 1px solid #e2e5ea; font-weight: 600; font-size: 15px; color: #5c6475; }
+  .d1 .nav b { color: #20242e; }
+  .d1 .nav button { width: 46px; height: 46px; border-radius: 50%; border: 0; background: #20242e; color: #fff; font-size: 26px; line-height: 1; }
+
+  /* Direção 2 */
+  .d2 { background: #123b33; color: #eaf4ee; font-family: Archivo, system-ui, sans-serif; font-size: 16px; line-height: 1.4; }
+  .d2 .in { padding: 22px 18px; display: grid; gap: 38px; }
+  .d2 .top { display: flex; justify-content: space-between; align-items: baseline; font-weight: 700; }
+  .d2 .top strong { font-size: 22px; font-stretch: 125%; font-weight: 800; }
+  .d2 h3 { font-size: 16px; font-weight: 600; color: #a5c9bb; margin-bottom: 10px; }
+  .d2 .soft { color: #a5c9bb; }
+  .d2 blockquote { font-stretch: 62%; font-weight: 800; font-size: 71px; line-height: .9; letter-spacing: -.01em; margin-bottom: 22px; text-wrap: balance; }
+  .d2 .opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .d2 .opts button { border: 0; background: #ffb3c7; color: #3d1020; font-weight: 700; padding: 14px 0; border-radius: 4px; }
+  .d2 .poll { margin-top: 26px; }
+  .d2 .poll b { font-size: 22px; line-height: 1.15; }
+  .d2 .poll div { display: flex; justify-content: space-between; margin-top: 8px; }
+  .d2 .photo { height: 230px; margin: 0 -18px 12px; background: #2a5a4e; color: #cfe5da; }
+  .d2 .big { font-size: 22px; font-weight: 700; line-height: 1.15; }
+  .d2 .list { margin-top: 18px; display: grid; gap: 5px; }
+  .d2 .old { background: #ffb3c7; color: #3d1020; margin: 0 -18px; padding: 24px 18px; }
+  .d2 .old blockquote { margin-bottom: 14px; }
+  .d2 .nav { padding: 14px 18px 20px; background: #0e2f29; font-weight: 600; font-size: 15px; color: #a5c9bb; }
+  .d2 .nav b { color: #eaf4ee; }
+  .d2 .nav button { width: 46px; height: 46px; border: 0; border-radius: 4px; background: #ffb3c7; color: #3d1020; font-size: 26px; line-height: 1; }
+
+  /* Direção 3 */
+  .d3 { background: #fff; color: #1b2a4a; font-family: Onest, system-ui, sans-serif; font-size: 15px; line-height: 1.45; }
+  .d3 .in { padding: 20px 16px 8px; }
+  .d3 .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .d3 .top strong { font-size: 19px; font-weight: 700; }
+  .d3 h3 { font-size: 14px; font-weight: 600; color: #5d6b88; padding: 20px 0 4px; }
+  .d3 .item { display: grid; grid-template-columns: 38px 1fr; gap: 12px; padding: 12px 0; }
+  .d3 .item + .item { border-top: 1px solid #e6eaf2; }
+  .d3 .who { width: 38px; height: 38px; border-radius: 12px; background: #e6ecf8; display: grid; place-items: center; font-weight: 600; }
+  .d3 .head { display: flex; justify-content: space-between; gap: 8px; }
+  .d3 .head b, .d3 .me b { font-weight: 600; }
+  .d3 .soft { color: #5d6b88; font-size: 14px; }
+  .d3 .q { font-size: 17px; line-height: 1.35; margin: 2px 0 10px; }
+  .d3 .opts { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+  .d3 .opts button { border: 1px solid #b9c5dd; background: #fff; border-radius: 8px; padding: 8px 14px; font-weight: 500; }
+  .d3 .me { background: #fff1c2; border-radius: 10px; padding: 11px 14px; }
+  .d3 .photo { height: 150px; border-radius: 12px; background: #dfe6f3; color: #4c5b7a; margin: 8px 0; }
+  .d3 .react { display: flex; gap: 6px; flex-wrap: wrap; }
+  .d3 .react span { background: #eef2fa; border-radius: 8px; padding: 4px 9px; font-size: 14px; }
+  .d3 .react .on { background: #ffd34d; }
+  .d3 .nav { padding: 12px 16px 18px; border-top: 1px solid #e6eaf2; font-weight: 500; font-size: 14px; color: #5d6b88; }
+  .d3 .nav b { color: #1b2a4a; font-weight: 700; }
+  .d3 .nav button { width: 44px; height: 44px; border: 0; border-radius: 12px; background: #ffd34d; font-size: 25px; line-height: 1; }
+
+  .demo { margin-top: 10px; background: #fff; border: 1px solid #9aa2b1; border-radius: 8px; padding: 8px 14px; font-size: 14px; font-weight: 600; }
+  @media (prefers-reduced-motion: reduce) { .d1 .say { transition: none; } }
+</style>
+</head>
+<body>
+<main class="page">
+
+  <section>
+    <div class="intro">
+      <h2>1. A cor é das pessoas</h2>
+      A interface é neutra. Cada membro tem uma cor, e ela marca o que é dele. O que é segredo fica cinza.
+      <button class="demo" id="reveal" aria-pressed="false">Revelar quem disse</button>
+    </div>
+    <div class="phone d1">
+      <div class="in">
+        <div class="top"><strong>Papagaio</strong><span class="who" style="--c:var(--edu)">E</span></div>
+        <div class="line"><span class="who" style="--c:var(--bia)">B</span><span><b>Bia</b> comentou na sua foto</span></div>
+        <div>
+          <h3>Aberto agora</h3>
+          <div class="say" id="say">
+            <div>Quem disse isso?</div>
+            <blockquote>Não tô perdendo, tô estudando o adversário.</blockquote>
+            <div class="opts">
+              <button style="--c:var(--ana)">Ana</button>
+              <button style="--c:var(--bia)">Bia</button>
+              <button style="--c:var(--caio)">Caio</button>
+            </div>
+            <div class="count">3 votos, fecha em 4 dias</div>
+            <div class="answer" aria-live="polite">Caio<span>2 de 3 acertaram</span></div>
+          </div>
+          <div class="poll">
+            <b>Qual filme na sexta?</b>
+            <div class="row">Ainda estou aqui
+              <div class="votes"><i style="--c:var(--ana)">Ana</i><i style="--c:var(--davi)">Davi</i><i style="--c:var(--isa)">Isa</i></div>
+            </div>
+            <div class="row">Duna
+              <div class="votes"><i style="--c:var(--caio)">Caio</i></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <h3>Novidades</h3>
+          <div class="post">
+            <div class="photo">foto do churrasco</div>
+            <div><b>Churrasco de sábado</b>Bia, ontem. 5 reações, 4 comentários</div>
+          </div>
+          <div class="line"><span class="who" style="--c:var(--ana)">A</span><span><b>Ana</b> começou Hades</span></div>
+          <div class="line"><span class="who" style="--c:var(--caio)">C</span><span><b>Caio</b> terminou Dark</span></div>
+        </div>
+        <div>
+          <h3>Agora</h3>
+          <div class="now">
+            <div class="line"><span class="who" style="--c:var(--ana)">A</span><span><b>Ana</b>Hades</span></div>
+            <div class="line"><span class="who" style="--c:var(--caio)">C</span><span><b>Caio</b>Ruptura</span></div>
+            <div class="line"><span class="who" style="--c:var(--bia)">B</span><span><b>Bia</b>Stardew Valley</span></div>
+            <div class="line"><span class="who" style="--c:var(--isa)">I</span><span><b>Isa</b>The Bear</span></div>
+          </div>
+        </div>
+        <div>
+          <h3>Da História</h3>
+          <div class="old"><blockquote>Semana que vem eu apareço.</blockquote><b>Gui</b>, em 2025</div>
+        </div>
+      </div>
+      <div class="nav"><b>Início</b><span>Estante</span><button aria-label="Criar">+</button><span>Pessoas</span><span>História</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="intro">
+      <h2>2. Voz alta</h2>
+      As frases são a imagem do site. Letra enorme e condensada, fundo verde escuro e um rosa só para agir.
+    </div>
+    <div class="phone d2">
+      <div class="in">
+        <div class="top"><strong>Papagaio</strong><span>Edu</span></div>
+        <div>Bia comentou na sua foto</div>
+        <div>
+          <h3>Quem disse isso?</h3>
+          <blockquote>Não tô perdendo, tô estudando o adversário.</blockquote>
+          <div class="opts"><button>Ana</button><button>Bia</button><button>Caio</button></div>
+          <div class="soft">3 votos, fecha em 4 dias</div>
+          <div class="poll">
+            <b>Qual filme na sexta?</b>
+            <div><span>Ainda estou aqui</span><span class="soft">Ana, Davi, Isa</span></div>
+            <div><span>Duna</span><span class="soft">Caio</span></div>
+          </div>
+        </div>
+        <div>
+          <h3>Novidades</h3>
+          <div class="photo">foto do churrasco</div>
+          <div class="big">Churrasco de sábado</div>
+          <div class="soft">Bia, ontem. 5 reações, 4 comentários</div>
+          <div class="list"><span>Ana começou Hades</span><span>Caio terminou Dark</span></div>
+        </div>
+        <div>
+          <h3>Agora</h3>
+          <div class="list" style="margin-top:0"><span>Ana, Hades</span><span>Caio, Ruptura</span><span>Bia, Stardew Valley</span><span>Isa, The Bear</span></div>
+        </div>
+        <div class="old"><blockquote>Semana que vem eu apareço.</blockquote>Gui, em 2025</div>
+      </div>
+      <div class="nav"><b>Início</b><span>Estante</span><button aria-label="Criar">+</button><span>Pessoas</span><span>História</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="intro">
+      <h2>3. Quieta</h2>
+      Uma lista limpa, próxima de um aplicativo de mensagens. A personalidade fica nos detalhes, como reações escritas do jeito do grupo.
+    </div>
+    <div class="phone d3">
+      <div class="in">
+        <div class="top"><strong>Papagaio</strong><span class="who">E</span></div>
+        <div class="me"><b>Bia</b> comentou na sua foto</div>
+        <h3>Aberto agora</h3>
+        <div class="item"><span class="who">D</span><div>
+          <div class="head"><b>Quem disse isso?</b><span class="soft">Davi</span></div>
+          <div class="q">"Não tô perdendo, tô estudando o adversário."</div>
+          <div class="opts"><button>Ana</button><button>Bia</button><button>Caio</button></div>
+          <div class="soft">3 votos, fecha em 4 dias</div>
+        </div></div>
+        <div class="item"><span class="who">E</span><div>
+          <div class="head"><b>Qual filme na sexta?</b><span class="soft">Você</span></div>
+          <div>Ainda estou aqui <span class="soft">Ana, Davi, Isa</span></div>
+          <div>Duna <span class="soft">Caio</span></div>
+        </div></div>
+        <h3>Novidades</h3>
+        <div class="item"><span class="who">B</span><div>
+          <div class="head"><b>Bia</b><span class="soft">ontem</span></div>
+          <div>Churrasco de sábado</div>
+          <div class="photo">foto do churrasco</div>
+          <div class="react"><span class="on">kkkkk 3</span><span>que fome 2</span><span>4 comentários</span></div>
+        </div></div>
+        <div class="item"><span class="who">A</span><div style="align-self:center"><b>Ana</b> começou Hades</div></div>
+        <div class="item"><span class="who">C</span><div style="align-self:center"><b>Caio</b> terminou Dark</div></div>
+        <h3>Agora</h3>
+        <div class="item"><span class="who">A</span><div><b>Ana</b><div class="soft">Hades</div></div></div>
+        <div class="item"><span class="who">C</span><div><b>Caio</b><div class="soft">Ruptura</div></div></div>
+        <h3>Da História</h3>
+        <div class="item"><span class="who">G</span><div>
+          <div class="head"><b>Gui</b><span class="soft">2025</span></div>
+          <div class="q">"Semana que vem eu apareço."</div>
+          <div class="react"><span>kkkkk 5</span><span>mentira 3</span></div>
+        </div></div>
+      </div>
+      <div class="nav"><b>Início</b><span>Estante</span><button aria-label="Criar">+</button><span>Pessoas</span><span>História</span></div>
+    </div>
+  </section>
+
+</main>
+<script>
+  const button = document.getElementById('reveal');
+  button.addEventListener('click', () => {
+    const open = document.getElementById('say').classList.toggle('open');
+    button.setAttribute('aria-pressed', open);
+    button.textContent = open ? 'Voltar ao segredo' : 'Revelar quem disse';
+  });
+</script>
+</body>
+</html>
