@@ -254,14 +254,15 @@ A primeira versão contava por usuário. A revisão de segurança mostrou que qu
 
 **Como a contagem funciona.** São dez erros por endereço a cada 15 minutos, somando todos os usuários. São dez, e não cinco, porque amigos no mesmo Wi-Fi dividem a contagem. Um endereço só sai da tabela por um link usado, quando completa 15 minutos ou quando a tabela enche.
 
-**De onde vem o endereço.** Só do cabeçalho `CF-Connecting-IP`, preenchido pela Cloudflare. `X-Forwarded-For` mantém o que o cliente escreveu, e `True-Client-IP` só é preenchido em planos pagos da Cloudflare. Verificado em 23/12/2026 no endereço público do site:
+**De onde vem o endereço.** Só do cabeçalho `CF-Connecting-IP`, preenchido pela Cloudflare. `X-Forwarded-For` chega com o que o cliente escreveu na frente do endereço real. `True-Client-IP` chegou certo no teste, mas a Cloudflare só o garante em planos pagos. Verificado em 23/12/2026, no site e em um serviço temporário do Render que mostra os cabeçalhos recebidos:
 
 | Pergunta | Resultado |
 |---|---|
 | O cliente consegue enviar o próprio `CF-Connecting-IP`? | Não. A Cloudflare recusa com 403 (erro 1000), e o pedido não chega ao Render |
 | O site atende por outros endereços da Cloudflare? | Não no que foi testado: 403 (erro 1034). O nome só aponta para dois endereços IPv4 do próprio Render, atendidos pela Cloudflare |
 | Outro serviço do Render consegue chamar o site por dentro? | Não. [Serviços grátis não recebem tráfego da rede privada](https://render.com/docs/free) |
-| O cabeçalho chega ao aplicativo? | **Falta conferir no Render.** É o passo 4 da tarefa 6 |
+| O cabeçalho chega ao aplicativo? | Sim, com um valor só, igual ao endereço real do computador usado. Enviá-lo vazio, com sublinhado ou pedir a remoção dele no caminho não mudou o valor. Falta comparar com outra rede, no passo 4 da tarefa 6 |
+| Quem se conecta ao aplicativo? | Só um intermediário do próprio Render, dentro do contêiner (`::1`) |
 | Existe algum caminho público até o Render sem a Cloudflare? | O Render [afirma que não](https://render.com/articles/how-render-handles-ddos-attacks), e não encontramos nenhum documentado. De fora, não dá para provar |
 
 **Quando o cabeçalho falta ou é inválido,** o site não usa nenhum outro. Todos os pedidos assim contam juntos, como um endereço só, e um aviso aparece nos registros a cada login. Quem chega pela Cloudflare não é afetado. Se o cabeçalho faltasse para todo mundo, dez erros de qualquer pessoa bloqueariam os logins novos de todos por até 15 minutos. Por isso o aviso nunca pode aparecer no Render. No seu computador ele é normal, porque não há Cloudflare.
