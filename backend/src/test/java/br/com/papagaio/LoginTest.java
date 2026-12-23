@@ -15,14 +15,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 @ExtendWith(OutputCaptureExtension.class)
 class LoginTest extends IntegrationTest {
-    private static final String PASSWORD = "senha-de-teste-comprida";
-    private static final String PASSWORD_HASH = new BCryptPasswordEncoder(4).encode(PASSWORD);
-
     @BeforeEach
     void createMember() {
         insertMember("arthur", PASSWORD_HASH);
@@ -152,20 +147,6 @@ class LoginTest extends IntegrationTest {
         mvc.perform(get("/api/me")).andExpect(status().isUnauthorized());
 
         assertThat(jdbc.sql("select count(*) from spring_session").query(Integer.class).single()).isZero();
-    }
-
-    private MockHttpServletResponse login(String username, String password) throws Exception {
-        return send(post("/api/login").param("username", username).param("password", password));
-    }
-
-    private MockHttpServletResponse me(Cookie session) throws Exception {
-        return mvc.perform(get("/api/me").cookie(session)).andReturn().getResponse();
-    }
-
-    /** Envia como o navegador: busca o token e o devolve no cookie e no cabeçalho. */
-    private MockHttpServletResponse send(MockHttpServletRequestBuilder request) throws Exception {
-        Cookie token = mvc.perform(get("/api/csrf")).andReturn().getResponse().getCookie("XSRF-TOKEN");
-        return mvc.perform(request.cookie(token).header("X-XSRF-TOKEN", token.getValue())).andReturn().getResponse();
     }
 
     private static void assertSessionCookieIsProtected(MockHttpServletResponse response) {

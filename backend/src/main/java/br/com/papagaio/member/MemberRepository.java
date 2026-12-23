@@ -48,4 +48,16 @@ public class MemberRepository {
                 .param("admin", admin)
                 .update();
     }
+
+    void changePassword(UUID id, String passwordHash) {
+        jdbc.sql("update members set password_hash = :passwordHash where id = :id")
+                .param("passwordHash", passwordHash)
+                .param("id", id)
+                .update();
+    }
+
+    /** Desconecta a pessoa de todos os aparelhos. O Spring Session guarda o id do membro em principal_name. */
+    void endSessions(UUID id) {
+        jdbc.sql("delete from spring_session where principal_name = :id").param("id", id.toString()).update();
+    }
 }

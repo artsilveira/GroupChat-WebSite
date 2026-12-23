@@ -1,6 +1,6 @@
 # Etapa 2: Membros, convites e backup
 
-Status: aguardando aprovação · 23/12/2026
+Status: aprovado · 23/12/2026
 
 **Objetivo:** convidar alguém pelo WhatsApp, ver a pessoa em Pessoas e ter um backup diário que já foi restaurado com sucesso.
 
@@ -92,7 +92,7 @@ backend/src/main/java/br/com/papagaio/
   (mudam: MemberRepository, FirstAdmin, SecurityConfig, PageController)
 backend/src/main/resources/db/migration/V2__access_links.sql
 backend/src/test/java/br/com/papagaio/
-  AccessLinkTest.java, PeopleTest.java, LoginLimitTest.java, member/LoginAttemptsTest.java
+  PeopleTest.java, LoginLimitTest.java, member/AccessLinkTest.java, member/LoginAttemptsTest.java
 frontend/src/
   Layout.tsx, PeoplePage.tsx, AccessPage.tsx, Field.tsx
 docs/recuperar-administrador.sql
@@ -132,7 +132,7 @@ create table access_links (
 - `AccessLinkService.use(String token, String username, String password): void`
 - `PasswordRule.accepts(String password): boolean`, com o mínimo de 12 caracteres e o máximo de 72 bytes do BCrypt, sem outra exigência. `FirstAdmin` passa a usar a mesma regra
 
-- [ ] **1. Escrever `AccessLinkTest`:**
+- [x] **1. Escrever `AccessLinkTest`:**
 
 | Teste | Confere |
 |---|---|
@@ -153,13 +153,13 @@ create table access_links (
 | `administratorRecoversAccess` | o fluxo completo: o administrador está conectado em dois aparelhos; o teste executa `docs/recuperar-administrador.sql` como está no arquivo e abre o final de link devolvido; a senha nova dá 204; as duas sessões antigas e a senha antiga passam a dar 401; o login com a senha nova dá 204, e `/api/me` responde com o mesmo nome e `admin` verdadeiro; usar o link de novo dá 404 |
 | `recoveryLinkExpiresAndIsReplaced` | executado duas vezes, só o último link vale, e ele dá 404 depois de uma hora |
 
-- [ ] **2. Rodar** `./mvnw test`. Esperado: os testes novos falham.
-- [ ] **3. Implementar.** O código tem 32 bytes de `SecureRandom`, em Base64 para endereços. Em `use`, a ordem importa:
+- [x] **2. Rodar** `./mvnw test`. Esperado: os testes novos falham.
+- [x] **3. Implementar.** O código tem 32 bytes de `SecureRandom`, escritos em hexadecimal. Só com letras e números, nenhum aplicativo corta o link no meio. Em `use`, a ordem importa:
   1. Conferir se o link vale, antes do hash da senha, que é lento e não pode ser gasto com links inventados.
   2. Calcular o hash fora da transação, como em `FirstAdmin`.
   3. Em uma transação, `delete from access_links where token_hash = ... and expires_at > now() returning ...`. Quem não apagar nenhuma linha recebe 404. É isso que impede o uso duplo.
   4. Na mesma transação, criar o membro, ou trocar a senha e apagar as linhas dele em `spring_session`. Um usuário repetido desfaz tudo, e o link volta a valer.
-- [ ] **4. Escrever `docs/recuperar-administrador.sql`**, já testado em um PostgreSQL 18:
+- [x] **4. Escrever `docs/recuperar-administrador.sql`**, já testado em um PostgreSQL 18:
 
 ```sql
 with token as (select replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '') as value)
@@ -171,7 +171,7 @@ on conflict (member_id) do update set token_hash = excluded.token_hash, expires_
 returning '/acesso#' || (select value from token) as final_do_link;
 ```
 
-- [ ] **5. Rodar** `./mvnw test`. Esperado: todos passam. Commit: `Convites e links de nova senha`.
+- [x] **5. Rodar** `./mvnw test`. Esperado: todos passam. Commit: `Convites e links de nova senha`.
 
 ### Tarefa 2: Pessoas e administração
 

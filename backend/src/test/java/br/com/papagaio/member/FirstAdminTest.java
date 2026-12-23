@@ -32,8 +32,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 @ExtendWith(OutputCaptureExtension.class)
 class FirstAdminTest extends IntegrationTest {
-    private static final String PASSWORD = "senha-de-teste-comprida";
-
     @Autowired private MemberRepository members;
     @Autowired private TransactionTemplate transaction;
 

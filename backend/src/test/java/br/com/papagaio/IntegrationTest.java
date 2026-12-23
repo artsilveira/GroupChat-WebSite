@@ -1,5 +1,9 @@
 package br.com.papagaio;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
+import jakarta.servlet.http.Cookie;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8,7 +12,10 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** Sobe a aplicação inteira com um PostgreSQL de verdade, compartilhado por todas as classes de teste. */
@@ -16,6 +23,9 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 // Sem a impressão das falhas, que mostraria a senha enviada e confundiria os testes de vazamento.
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
 public abstract class IntegrationTest {
+    protected static final String PASSWORD = "senha-de-teste-comprida";
+    protected static final String PASSWORD_HASH = new BCryptPasswordEncoder(4).encode(PASSWORD);
+
     @ServiceConnection
     protected static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18-alpine");
 
@@ -37,5 +47,19 @@ public abstract class IntegrationTest {
                 select id, :username, :username, :hash, true from groups returning id""")
                 .param("username", username).param("hash", passwordHash)
                 .query(UUID.class).single();
+    }
+
+    protected MockHttpServletResponse login(String username, String password) throws Exception {
+        return send(post("/api/login").param("username", username).param("password", password));
+    }
+
+    protected MockHttpServletResponse me(Cookie session) throws Exception {
+        return mvc.perform(get("/api/me").cookie(session)).andReturn().getResponse();
+    }
+
+    /** Envia como o navegador: busca o token e o devolve no cookie e no cabeçalho. */
+    protected MockHttpServletResponse send(MockHttpServletRequestBuilder request) throws Exception {
+        Cookie token = mvc.perform(get("/api/csrf")).andReturn().getResponse().getCookie("XSRF-TOKEN");
+        return mvc.perform(request.cookie(token).header("X-XSRF-TOKEN", token.getValue())).andReturn().getResponse();
     }
 }
