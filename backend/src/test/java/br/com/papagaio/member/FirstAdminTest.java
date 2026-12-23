@@ -19,11 +19,14 @@ import java.util.Map;
 import java.util.concurrent.Callable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.mock.env.MockEnvironment;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -121,8 +124,22 @@ class FirstAdminTest extends IntegrationTest {
         assertThat(output.getAll()).contains("ADMIN_PASSWORD").doesNotContain(refused, PASSWORD);
     }
 
+    /** O Spring interpreta "${...}" e "#{...}": trocaria a senha por outra ou falharia mostrando o valor. */
+    @ParameterizedTest
+    @ValueSource(strings = {"Kq7${vR2}xMw9pLzz", "Kq7#{vR2xMw9pLzz", "Kq7${vR2:xM}w9pLzzQQ"})
+    void passwordWithSymbolsIsKeptAsTyped(String password, CapturedOutput output) {
+        startApplication("arthur", password).close();
+
+        String hash = jdbc.sql("select password_hash from members").query(String.class).single();
+        assertThat(new BCryptPasswordEncoder().matches(password, hash)).isTrue();
+        assertThat(output.getAll()).doesNotContain(password);
+    }
+
     private FirstAdmin firstAdmin(String username, String password) {
-        return new FirstAdmin(members, new BCryptPasswordEncoder(4), transaction, username, password);
+        var environment = new MockEnvironment()
+                .withProperty("ADMIN_USERNAME", username)
+                .withProperty("ADMIN_PASSWORD", password);
+        return new FirstAdmin(members, new BCryptPasswordEncoder(4), transaction, environment);
     }
 
     private static ConfigurableApplicationContext startApplication(String adminUsername, String adminPassword) {

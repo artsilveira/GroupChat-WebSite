@@ -10,7 +10,7 @@ Site privado de um grupo de amigos. O que ele é e por quê está em [docs/conce
 
 Precisa de Java 25 ou mais novo, Node 26 e Docker aberto.
 
-1. Copie `.env.example` para `.env` e preencha as senhas. O `.env` não vai para o Git.
+1. Copie `.env.example` para `.env` e preencha as duas senhas e o `ADMIN_USERNAME`. O `.env` não vai para o Git.
 2. Suba o banco:
 
    ```
@@ -46,6 +46,9 @@ Na pasta `frontend`, `npm run build` confere os tipos e `npm run format` arruma 
 
 ## Publicar
 
-O Render constrói o `Dockerfile` a cada envio para a branch principal. As variáveis do `.env.example` são definidas no painel do Render, com a conexão direta do Neon, sem o pooler. O endereço de conferência é `/saude`.
+O Render constrói o `Dockerfile` a cada envio para a branch principal. O endereço de conferência é `/saude`. As variáveis do `.env.example` são definidas no painel do Render, com os dados da conexão direta do Neon, sem o pooler:
+
+- `SPRING_DATASOURCE_URL`: `jdbc:postgresql://HOST/BANCO?sslmode=require`. **Não cole o endereço pronto do Neon**, porque ele traz a senha, que apareceria nos registros.
+- `SPRING_DATASOURCE_USERNAME` e `SPRING_DATASOURCE_PASSWORD`: usuário e senha, separados.
 
 As escolhas de hospedagem e os limites dos planos grátis estão em [docs/arquitetura.md](docs/arquitetura.md).

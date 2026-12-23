@@ -172,6 +172,7 @@ Todo `POST` exige o cabeçalho `X-XSRF-TOKEN`.
 | `storesOnlyTheHash` | `password_hash` começa com `$2` e não contém a senha |
 | `refusesWeakOrTooLongPasswords` | menos de 12 caracteres ou mais de 72 bytes impede a inicialização, com mensagem que cita `ADMIN_PASSWORD` |
 | `simultaneousStartsCreateOneAdmin` | duas inicializações completas, em processos Java separados, no mesmo PostgreSQL e com usuários diferentes, terminam com um membro só. O teste segura a tabela até as duas estarem esperando por ela, para a disputa acontecer sempre |
+| `passwordWithSymbolsIsKeptAsTyped` | senhas com `${...}` e `#{...}` são guardadas como digitadas e não aparecem na saída |
 | `passwordNeverReachesTheLog` | a saída capturada com `OutputCaptureExtension` e a cadeia de exceções não contêm a senha, nem na criação nem na recusa |
 
 - [x] **3. Rodar** `./mvnw test`. Esperado: os testes novos falham.
@@ -232,7 +233,7 @@ Os passos marcados com **você** dependem das suas contas.
 
 - [ ] **1. Você:** decidir o nome e o endereço. Sem isso, o serviço no Render não é criado.
 - [ ] **2. Você:** criar o repositório privado do Papagaio no GitHub e me passar o endereço. Eu envio o código.
-- [ ] **3. Você:** criar o projeto no Neon, plano Free, região Virgínia, e copiar os dados da conexão direta, sem pooler.
+- [ ] **3. Você:** criar o projeto no Neon, plano Free, região Virgínia, e copiar os dados da conexão direta, sem pooler. O formato de cada variável está no [README](../../README.md#publicar).
 - [ ] **4. Você:** criar o serviço no Render com o nome decidido, plano Free, região Virgínia, com Docker, Health Check Path `/saude` e as cinco variáveis do `.env.example`.
 - [ ] **5. Conferir** no endereço publicado: entrar, reiniciar o serviço pelo painel e continuar conectado. **Você** procura a sua senha no registro do Render e confirma que ela não aparece.
 - [ ] **6. Medir** a inicialização em três reinícios, pelo registro do Render, e a espera total depois de 15 minutos sem uso.

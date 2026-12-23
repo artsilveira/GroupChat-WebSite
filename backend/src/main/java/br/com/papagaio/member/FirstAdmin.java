@@ -1,9 +1,10 @@
 package br.com.papagaio.member;
 
 import java.nio.charset.StandardCharsets;
-import org.springframework.beans.factory.annotation.Value;
+import java.util.Objects;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -25,13 +26,25 @@ class FirstAdmin implements ApplicationRunner {
             MemberRepository members,
             PasswordEncoder passwordEncoder,
             TransactionTemplate transaction,
-            @Value("${ADMIN_USERNAME:}") String username,
-            @Value("${ADMIN_PASSWORD:}") String password) {
+            ConfigurableEnvironment environment) {
         this.members = members;
         this.passwordEncoder = passwordEncoder;
         this.transaction = transaction;
-        this.username = username.strip();
-        this.password = password;
+        this.username = readAsTyped(environment, "ADMIN_USERNAME").strip();
+        this.password = readAsTyped(environment, "ADMIN_PASSWORD");
+    }
+
+    /**
+     * Lê a variável sem passar pelo Spring, que interpreta "${...}" e "#{...}". Uma senha com esses símbolos viraria
+     * outra, ou apareceria inteira na mensagem de erro.
+     */
+    private static String readAsTyped(ConfigurableEnvironment environment, String name) {
+        return environment.getPropertySources().stream()
+                .map(source -> source.getProperty(name))
+                .filter(Objects::nonNull)
+                .findFirst()
+                .map(Object::toString)
+                .orElse("");
     }
 
     @Override
