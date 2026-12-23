@@ -263,7 +263,7 @@ A primeira versão contava por usuário. A revisão de segurança mostrou que qu
 | Outro serviço do Render consegue chamar o site por dentro? | Não. [Serviços grátis não recebem tráfego da rede privada](https://render.com/docs/free) |
 | O cabeçalho chega ao aplicativo? | Sim, com um valor só, igual ao endereço real do computador usado. Enviá-lo vazio, com sublinhado ou pedir a remoção dele no caminho não mudou o valor. No 4G, chegou outro endereço |
 | Quem se conecta ao aplicativo? | Só um intermediário do próprio Render, dentro do contêiner (`::1`) |
-| Existe algum caminho público até o Render sem a Cloudflare? | O Render [afirma que não](https://render.com/articles/how-render-handles-ddos-attacks), e não encontramos nenhum documentado. De fora, não dá para provar |
+| Existe algum caminho público até o Render sem a Cloudflare? | O Render [afirma que não](https://render.com/articles/how-render-handles-ddos-attacks), e não encontramos nenhum documentado. É uma boa evidência, mas não uma garantia técnica independente. **Pendente:** perguntar ao suporte |
 
 **Quando o cabeçalho falta ou é inválido,** o site não usa nenhum outro. Todos os pedidos assim contam juntos, como um endereço só, e um aviso aparece nos registros a cada login. Quem chega pela Cloudflare não é afetado. Se o cabeçalho faltasse para todo mundo, dez erros de qualquer pessoa bloqueariam os logins novos de todos por até 15 minutos. Por isso o aviso nunca pode aparecer no Render. No seu computador ele é normal, porque não há Cloudflare.
 
@@ -272,7 +272,7 @@ A primeira versão contava por usuário. A revisão de segurança mostrou que qu
 - **Muitos endereços.** Cada um ganha os seus dez palpites, e com mais de 10.000 a tabela esquece registros ainda ativos, até de quem estava bloqueado. É uma escolha: recusar endereços novos impediria todo mundo de entrar. O que segura os palpites nesse caso é a senha de 12 caracteres e o servidor, que confere cerca de uma por segundo. Uma senha óbvia, como `123456789012`, não aguenta.
 - **Mesma rede.** Quem está no mesmo Wi-Fi, ou atrás do mesmo endereço da operadora, ainda pode bloquear logins novos dali. Trocar de rede ou usar um link de nova senha resolve, e quem já está conectado não percebe.
 - **IPv6.** Hoje o site só atende por IPv4. Se o Render passar a atender por IPv6, a contagem precisa ser por bloco `/64`, porque uma única pessoa recebe um bloco inteiro.
-- **Um caminho sem a Cloudflare.** Se existisse, quem o usasse escolheria o próprio endereço: teria palpites sem limite e poderia bloquear um endereço que já conhecesse. As senhas, as sessões e as permissões continuariam valendo.
+- **Um caminho sem a Cloudflare.** Se existisse, quem o usasse poderia inventar um `CF-Connecting-IP` a cada pedido: teria palpites sem limite, mesmo com um computador só, e poderia bloquear um endereço que já conhecesse. A senha continuaria sendo necessária, mas isso não elimina o risco das tentativas. **O limite por endereço só é considerado definitivo depois que o suporte do Render responder** se existe esse caminho e se o cabeçalho é sobrescrito em todas as entradas. Se existir, a contagem precisa ser repensada.
 - **Reinício.** A contagem fica só na memória e zera quando o servidor reinicia: ao publicar uma versão, quando o Render decide reiniciar e quando o site acorda. Quem ataca não ganha nada esperando o site dormir, porque isso leva os mesmos 15 minutos sem nenhum acesso.
 
 **Por que não no banco:** um ataque manteria o Neon acordado até esgotar o mês. Como só existe um servidor, a memória basta.
@@ -344,7 +344,7 @@ O README do repositório também explica a recuperação de verdade: restaurar e
   As duas correções foram revisadas juntas em seguida. O único achado, de gravidade baixa, é a limitação já descrita na tarefa 3: quem controla muitos endereços ganha palpites em cada um.
 - [x] **2. Atualizar** o `README.md`, com o endereço do site, a recuperação do administrador e o repositório de backup, e tirar de "Em aberto", na arquitetura, o nome e o tempo de inicialização, já resolvidos.
 - [x] **3. Medir a imagem** com 0,1 CPU e 512 MB, como na etapa 1. O pico de memória fica abaixo de 300 MB, e o início, abaixo de 90 segundos. Medido em 23/12/2026: 28,5 s e 139 MB.
-- [ ] **4. Conferir o endereço real no Render, antes de enviar a branch.** Você cria no Render um serviço grátis e temporário com a imagem pública `traefik/whoami`, que só devolve os cabeçalhos recebidos. Não precisa de repositório nem do nosso código:
+- [x] **4. Conferir o endereço real no Render, antes de enviar a branch.** Você cria no Render um serviço grátis e temporário com a imagem pública `traefik/whoami`, que só devolve os cabeçalhos recebidos. Não precisa de repositório nem do nosso código:
   1. **New > Web Service > Existing Image**, com `docker.io/traefik/whoami:v1.11`, plano **Free** e a variável `WHOAMI_PORT_NUMBER` com o valor `10000`. Se pedir cartão, pare.
   2. Abrir o endereço dele no computador e no 4G. O `Cf-Connecting-Ip` precisa ser o endereço de cada rede.
   3. Repetir os pedidos forjados. Nenhum pode mudar o `Cf-Connecting-Ip` que chega.
@@ -353,10 +353,12 @@ O README do repositório também explica a recuperação de verdade: restaurar e
   Se o cabeçalho não chegar, vier igual para as duas redes ou puder ser escolhido pelo cliente, a etapa para aqui até existir outra solução.
 
   Conferido em 23/12/2026: o cabeçalho chega, cada rede recebe o seu endereço, e nenhum pedido forjado mudou o valor. Falta só apagar o serviço.
-- [ ] **5. Você:** com um backup recente guardado, apontar o serviço do Render para a branch `etapa-2-membros`, em Settings.
-- [ ] **6. Conferir o limite no site de verdade.** Dez erros pelo computador, com cabeçalhos forjados e diferentes, e o próximo dá 429. Ao mesmo tempo, você entra pelo 4G. Nos Logs do Render, o aviso sobre o `CF-Connecting-IP` não aparece.
-- [ ] **7. Você:** pelo celular, convidar uma pessoa pelo WhatsApp e ver o nome dela em Pessoas. De preferência, com o site dormindo quando ela abrir o link. Gerar um link de nova senha para ela. Executar a recuperação do administrador uma vez, para não descobrir um problema no dia em que precisar.
-- [ ] **8. Você:** validar a etapa. Só então a branch entra na `main`, e o Render volta a apontar para ela.
+- [x] **5. Enviar a branch** ao GitHub, depois de juntar os documentos da etapa 1 na `main`. Isso não publica nada, porque o Render acompanha a `main`.
+- [ ] **6. Você:** perguntar ao suporte do Render se um Web Service público pode ser acessado sem passar pela Cloudflare, e se o `CF-Connecting-IP` é sobrescrito em todas as entradas. Não impede o envio, mas o limite por endereço só é definitivo com a resposta.
+- [ ] **7. Você:** com o repositório de backup revisado e um backup recente guardado e restaurado, apontar o serviço do Render para a branch `etapa-2-membros`, em Settings.
+- [ ] **8. Conferir o limite no site de verdade.** Dez erros pelo computador, com cabeçalhos forjados e diferentes, e o próximo dá 429. Ao mesmo tempo, você entra pelo 4G. Nos Logs do Render, o aviso sobre o `CF-Connecting-IP` não aparece.
+- [ ] **9. Você:** pelo celular, convidar uma pessoa pelo WhatsApp e ver o nome dela em Pessoas. De preferência, com o site dormindo quando ela abrir o link. Gerar um link de nova senha para ela. Executar a recuperação do administrador uma vez, para não descobrir um problema no dia em que precisar.
+- [ ] **10. Você:** validar a etapa. Só então a branch entra na `main`, e o Render volta a apontar para ela.
 
 ## Fora desta etapa
 
