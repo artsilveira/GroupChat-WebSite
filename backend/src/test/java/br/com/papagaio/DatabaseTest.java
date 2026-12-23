@@ -4,7 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.SpringApplication;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 class DatabaseTest extends IntegrationTest {
     @Test
@@ -17,5 +20,24 @@ class DatabaseTest extends IntegrationTest {
         insertMember("ana", "hash");
 
         assertThatThrownBy(() -> insertMember("ANA", "hash")).isInstanceOf(DuplicateKeyException.class);
+    }
+
+    /** Em produção a inicialização é sob demanda, e a migração não pode ficar para o primeiro acesso. */
+    @Test
+    void lazyStartStillMigrates() {
+        jdbc.sql("create database empty_database").update();
+        String url = POSTGRES.getJdbcUrl().replace("/" + POSTGRES.getDatabaseName(), "/empty_database");
+
+        SpringApplication.run(PapagaioApplication.class,
+                "--server.port=0",
+                "--spring.main.lazy-initialization=true",
+                "--spring.datasource.url=" + url,
+                "--spring.datasource.username=" + POSTGRES.getUsername(),
+                "--spring.datasource.password=" + POSTGRES.getPassword(),
+                "--ADMIN_USERNAME=", "--ADMIN_PASSWORD=").close();
+
+        var emptyDatabase = JdbcClient.create(
+                new DriverManagerDataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword()));
+        assertThat(emptyDatabase.sql("select name from groups").query(String.class).single()).isEqualTo("Papagaio");
     }
 }

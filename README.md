@@ -1,0 +1,51 @@
+# Papagaio
+
+Site privado de um grupo de amigos. O que ele é e por quê está em [docs/concepcao.md](docs/concepcao.md), e o roteiro, em [docs/plano.md](docs/plano.md).
+
+- `backend/`: API em Java 25 e Spring Boot, com PostgreSQL.
+- `frontend/`: site em React, TypeScript e Tailwind.
+- `Dockerfile`: junta os dois em uma imagem só, usada no Render.
+
+## Rodar na sua máquina
+
+Precisa de Java 25 ou mais novo, Node 26 e Docker aberto.
+
+1. Copie `.env.example` para `.env` e preencha as senhas. O `.env` não vai para o Git.
+2. Suba o banco:
+
+   ```
+   docker compose up -d
+   ```
+
+3. Em um terminal, na pasta `backend`:
+
+   ```
+   ./mvnw spring-boot:run
+   ```
+
+4. Em outro, na pasta `frontend`:
+
+   ```
+   npm install
+   npm run dev
+   ```
+
+5. Abra <http://localhost:5173> e entre com `ADMIN_USERNAME` e `ADMIN_PASSWORD`.
+
+A conta do administrador só é criada quando ainda não existe nenhum membro. Depois disso, as duas variáveis são ignoradas.
+
+## Testar
+
+Na pasta `backend`, com o Docker aberto. Os testes sobem um PostgreSQL próprio e não tocam no banco local.
+
+```
+./mvnw test
+```
+
+Na pasta `frontend`, `npm run build` confere os tipos e `npm run format` arruma a formatação.
+
+## Publicar
+
+O Render constrói o `Dockerfile` a cada envio para a branch principal. As variáveis do `.env.example` são definidas no painel do Render, com a conexão direta do Neon, sem o pooler. O endereço de conferência é `/saude`.
+
+As escolhas de hospedagem e os limites dos planos grátis estão em [docs/arquitetura.md](docs/arquitetura.md).

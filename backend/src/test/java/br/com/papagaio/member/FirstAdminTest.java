@@ -7,12 +7,16 @@ import static org.awaitility.Awaitility.await;
 
 import br.com.papagaio.IntegrationTest;
 import br.com.papagaio.PapagaioApplication;
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Callable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -81,19 +85,26 @@ class FirstAdminTest extends IntegrationTest {
 
     @Test
     void simultaneousStartsCreateOneAdmin() throws Exception {
+        Process first = null;
+        Process second = null;
         try (Connection holder = DriverManager.getConnection(
                 POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())) {
             // Segura a tabela até as duas inicializações estarem esperando por ela.
             holder.setAutoCommit(false);
             holder.createStatement().execute("lock table members in share row exclusive mode");
 
-            var first = CompletableFuture.supplyAsync(() -> startApplication("arthur", PASSWORD));
-            var second = CompletableFuture.supplyAsync(() -> startApplication("bia", PASSWORD));
-            await().atMost(Duration.ofSeconds(30)).until(() -> startsWaitingForTheTable() == 2);
+            first = startSeparateProcess("arthur");
+            second = startSeparateProcess("bia");
+            await().atMost(Duration.ofSeconds(30))
+                    .failFast("uma das inicializações terminou antes da hora", anyStopped(first, second))
+                    .until(() -> locksOnMembers("not granted") == 2);
             holder.commit();
 
-            first.get().close();
-            second.get().close();
+            await().atMost(Duration.ofSeconds(10)).until(() -> locksOnMembers("true") == 0);
+            assertThat(first.isAlive() && second.isAlive()).isTrue();
+        } finally {
+            stop(first);
+            stop(second);
         }
         assertThat(countMembers()).isOne();
     }
@@ -114,19 +125,46 @@ class FirstAdminTest extends IntegrationTest {
         return new FirstAdmin(members, new BCryptPasswordEncoder(4), transaction, username, password);
     }
 
-    /** Uma inicialização completa, com conexões próprias, no mesmo PostgreSQL. */
     private static ConfigurableApplicationContext startApplication(String adminUsername, String adminPassword) {
-        return SpringApplication.run(PapagaioApplication.class,
-                "--server.port=0",
-                "--spring.datasource.url=" + POSTGRES.getJdbcUrl(),
-                "--spring.datasource.username=" + POSTGRES.getUsername(),
-                "--spring.datasource.password=" + POSTGRES.getPassword(),
-                "--ADMIN_USERNAME=" + adminUsername,
-                "--ADMIN_PASSWORD=" + adminPassword);
+        return SpringApplication.run(PapagaioApplication.class, arguments(adminUsername, adminPassword));
     }
 
-    private int startsWaitingForTheTable() {
-        return jdbc.sql("select count(*) from pg_locks where relation = 'members'::regclass and not granted")
+    /** Um processo Java à parte, como duas versões do site no ar ao mesmo tempo. */
+    private static Process startSeparateProcess(String adminUsername) throws IOException {
+        var command = new ArrayList<>(List.of(
+                ProcessHandle.current().info().command().orElseThrow(),
+                "-cp", System.getProperty("java.class.path"),
+                PapagaioApplication.class.getName()));
+        command.addAll(List.of(arguments(adminUsername, PASSWORD)));
+        return new ProcessBuilder(command)
+                .redirectErrorStream(true)
+                .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                .start();
+    }
+
+    private static String[] arguments(String adminUsername, String adminPassword) {
+        return new String[] {
+            "--server.port=0",
+            "--spring.datasource.url=" + POSTGRES.getJdbcUrl(),
+            "--spring.datasource.username=" + POSTGRES.getUsername(),
+            "--spring.datasource.password=" + POSTGRES.getPassword(),
+            "--ADMIN_USERNAME=" + adminUsername,
+            "--ADMIN_PASSWORD=" + adminPassword
+        };
+    }
+
+    private static Callable<Boolean> anyStopped(Process first, Process second) {
+        return () -> !first.isAlive() || !second.isAlive();
+    }
+
+    private static void stop(Process process) throws InterruptedException {
+        if (process != null) {
+            process.destroyForcibly().waitFor();
+        }
+    }
+
+    private int locksOnMembers(String condition) {
+        return jdbc.sql("select count(*) from pg_locks where relation = 'members'::regclass and " + condition)
                 .query(Integer.class).single();
     }
 
@@ -135,8 +173,8 @@ class FirstAdminTest extends IntegrationTest {
     }
 
     private static String stackTraceOf(Throwable failure) {
-        var text = new java.io.StringWriter();
-        failure.printStackTrace(new java.io.PrintWriter(text));
+        var text = new StringWriter();
+        failure.printStackTrace(new PrintWriter(text));
         return text.toString();
     }
 }
