@@ -1,12 +1,12 @@
 package br.com.papagaio.security;
 
 import br.com.papagaio.member.LoginAttempts;
+import br.com.papagaio.web.ClientAddress;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.util.Objects;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -29,20 +29,17 @@ class LoginLimitFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        // O mesmo trim() do filtro de login do Spring, que tira também caracteres invisíveis. Sem ele, cada variação
-        // de um nome seria contada à parte e entraria como a mesma pessoa.
-        String username = Objects.requireNonNullElse(request.getParameter("username"), "").trim();
+        String address = ClientAddress.of(request);
         // Conta antes de conferir a senha. Se contasse depois, tentativas simultâneas escapariam.
-        if (!attempts.register(username)) {
+        if (!attempts.register(address)) {
             response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
             return;
         }
         chain.doFilter(request, response);
-        if (response.getStatus() == HttpStatus.NO_CONTENT.value()) {
-            attempts.clear(username);
-        } else if (response.getStatus() == HttpStatus.SERVICE_UNAVAILABLE.value()) {
-            // Só desconta esta. Se perdoasse as anteriores, bastaria provocar uma falha para ganhar mais palpites.
-            attempts.undo(username);
+        if (response.getStatus() != HttpStatus.UNAUTHORIZED.value()) {
+            // Só desconta esta. Se perdoasse as anteriores, bastaria provocar uma falha, ou entrar na própria conta,
+            // para ganhar mais palpites.
+            attempts.undo(address);
         }
     }
 }

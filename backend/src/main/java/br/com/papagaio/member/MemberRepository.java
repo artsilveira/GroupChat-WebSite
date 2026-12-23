@@ -20,15 +20,11 @@ public class MemberRepository {
 
     /**
      * Ignora maiúsculas e espaços nas pontas, porque o teclado do celular costuma acrescentar os dois. A conversão é
-     * feita só aqui: a do PostgreSQL é diferente, e o limite de tentativas veria dois nomes onde o banco vê um.
+     * feita no Java: com a do PostgreSQL, "caİo" entraria como "caio".
      */
-    static String normalize(String username) {
-        return username.strip().toLowerCase(Locale.ROOT);
-    }
-
     public Optional<Member> findByUsername(String username) {
         return jdbc.sql("select * from members where lower(username) = :username and left_at is null")
-                .param("username", normalize(username))
+                .param("username", username.strip().toLowerCase(Locale.ROOT))
                 .query(Member.class).optional();
     }
 

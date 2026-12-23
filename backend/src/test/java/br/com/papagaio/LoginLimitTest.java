@@ -11,6 +11,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 class LoginLimitTest extends IntegrationTest {
     private UUID arthurId;
@@ -20,47 +21,100 @@ class LoginLimitTest extends IntegrationTest {
         arthurId = insertAdmin("arthur");
     }
 
+    /** Quem erra de propósito bloqueia a própria rede, e não a conta da pessoa. */
     @Test
-    void fiveMistakesBlockTheUser() throws Exception {
-        assertThat(mistakes(5)).containsOnly(401);
+    void strangerCannotBlockAnAccount() {
+        String stranger = "198.51.100.7";
+        for (int i = 0; i < 50; i++) {
+            statusFrom(stranger, "arthur", "senha-errada");
+        }
+
+        assertThat(statusFrom(stranger, "arthur", PASSWORD)).isEqualTo(429);
+        assertThat(statusOf("arthur", PASSWORD)).isEqualTo(204);
+    }
+
+    @Test
+    void fullTableDoesNotStopAnyone() {
+        for (int i = 0; i < 10_000; i++) {
+            loginAttempts.register("registro" + i);
+        }
+
+        assertThat(statusOf("arthur", PASSWORD)).isEqualTo(204);
+    }
+
+    @Test
+    void tenMistakesBlockTheAddress() {
+        assertThat(mistakes(10)).containsOnly(401);
 
         assertThat(statusOf("arthur", "senha-errada")).isEqualTo(429);
         assertThat(statusOf("arthur", PASSWORD)).isEqualTo(429);
     }
 
+    /** Também vale para quem não existe, para não revelar quem existe. */
     @Test
-    void unknownUserIsBlockedToo() throws Exception {
-        String unknown = "ninguem-com-este-nome";
-        for (int i = 0; i < 5; i++) {
-            assertThat(statusOf(unknown, PASSWORD)).isEqualTo(401);
+    void changingTheUserGivesNoExtraGuesses() {
+        for (int i = 0; i < 10; i++) {
+            assertThat(statusOf("inventado" + i, PASSWORD)).isEqualTo(401);
         }
 
-        assertThat(statusOf(unknown, PASSWORD)).isEqualTo(429);
+        assertThat(statusOf("inventado", PASSWORD)).isEqualTo(429);
+        assertThat(statusOf("arthur", PASSWORD)).isEqualTo(429);
     }
 
     @Test
-    void otherMembersAndOpenSessionsAreNotAffected() throws Exception {
-        insertMember("bia");
+    void forgedHeadersGiveNoExtraGuesses() throws Exception {
+        for (int i = 0; i < 10; i++) {
+            String forged = "192.0.2." + i;
+            assertThat(send(mistake()
+                            .header("X-Forwarded-For", forged)
+                            .header("Forwarded", "for=" + forged)
+                            .header("True-Client-IP", forged)).getStatus())
+                    .isEqualTo(401);
+        }
+
+        assertThat(send(mistake().header("X-Forwarded-For", "192.0.2.99")).getStatus()).isEqualTo(429);
+    }
+
+    /** Sem saber de quem é o pedido, todos contam juntos, para o cliente não escolher como é contado. */
+    @Test
+    void requestsWithoutAValidAddressCountTogether() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            assertThat(sendDirectly(mistake().header("X-Forwarded-For", "192.0.2." + i)).getStatus()).isEqualTo(401);
+            assertThat(sendFrom("inválido" + i, mistake()).getStatus()).isEqualTo(401);
+        }
+
+        assertThat(sendDirectly(mistake().header("X-Forwarded-For", "192.0.2.99")).getStatus()).isEqualTo(429);
+        assertThat(statusOf("arthur", PASSWORD)).isEqualTo(204);
+    }
+
+    @Test
+    void openSessionsAreNotAffected() throws Exception {
         Cookie session = login("arthur", PASSWORD).getCookie("session");
-        mistakes(6);
+        mistakes(11);
 
         assertThat(statusOf("arthur", PASSWORD)).isEqualTo(429);
         assertThat(me(session).getStatus()).isEqualTo(200);
-        assertThat(statusOf("bia", PASSWORD)).isEqualTo(204);
     }
 
     @Test
-    void successClearsTheCount() throws Exception {
-        mistakes(4);
+    void successDoesNotCount() {
+        for (int i = 0; i < 11; i++) {
+            assertThat(statusOf("arthur", PASSWORD)).isEqualTo(204);
+        }
+    }
+
+    /** Senão um membro entraria na própria conta entre os palpites para continuar tentando. */
+    @Test
+    void successDoesNotForgiveMistakes() {
+        mistakes(9);
         assertThat(statusOf("arthur", PASSWORD)).isEqualTo(204);
 
-        assertThat(mistakes(4)).containsOnly(401);
-        assertThat(statusOf("arthur", PASSWORD)).isEqualTo(204);
+        assertThat(mistakes(2)).containsExactly(401, 429);
     }
 
     @Test
-    void emptyPasswordCountsToo() throws Exception {
-        for (int i = 0; i < 5; i++) {
+    void emptyPasswordCountsToo() {
+        for (int i = 0; i < 10; i++) {
             assertThat(statusOf("arthur", "")).isEqualTo(401);
         }
 
@@ -69,8 +123,8 @@ class LoginLimitTest extends IntegrationTest {
 
     /** Uma falha não conta, mas também não perdoa os erros anteriores: senão bastaria provocar uma. */
     @Test
-    void databaseFailureDoesNotCount() throws Exception {
-        mistakes(4);
+    void databaseFailureDoesNotCount() {
+        mistakes(9);
 
         jdbc.sql("alter table members rename to members_away").update();
         try {
@@ -86,13 +140,13 @@ class LoginLimitTest extends IntegrationTest {
 
     @Test
     void simultaneousAttemptsRespectTheLimit() {
-        List<CompletableFuture<Integer>> attempts = IntStream.range(0, 20)
+        List<CompletableFuture<Integer>> attempts = IntStream.range(0, 30)
                 .mapToObj(i -> CompletableFuture.supplyAsync(() -> statusOf("arthur", "senha-errada")))
                 .toList();
 
         assertThat(attempts).extracting(CompletableFuture::join)
                 .containsOnly(401, 429)
-                .filteredOn(status -> status == 401).hasSize(5);
+                .filteredOn(status -> status == 401).hasSize(10);
     }
 
     @Test
@@ -101,7 +155,7 @@ class LoginLimitTest extends IntegrationTest {
         String link = JsonPath.read(
                 send(post("/api/admin/members/" + arthurId + "/new-password").cookie(admin)).getContentAsString(),
                 "$.token");
-        mistakes(6);
+        mistakes(11);
 
         String newPassword = "outra-senha-comprida";
         send(post("/api/access-links/use").param("token", link).param("username", "").param("password", newPassword));
@@ -109,7 +163,7 @@ class LoginLimitTest extends IntegrationTest {
         assertThat(statusOf("arthur", newPassword)).isEqualTo(204);
     }
 
-    /** O PostgreSQL e o Java discordam sobre a minúscula de "İ". Cada variação daria mais cinco palpites. */
+    /** O PostgreSQL e o Java discordam sobre a minúscula de "İ". Só a do Java é usada. */
     @Test
     void lookalikeNamesAreNotTheSameUser() throws Exception {
         insertMember("caio");
@@ -118,23 +172,22 @@ class LoginLimitTest extends IntegrationTest {
         assertThat(statusOf("CAIO", PASSWORD)).isEqualTo(204);
     }
 
-    /** O Spring tira estes caracteres antes de conferir a senha. A contagem precisa ver o mesmo nome. */
-    @Test
-    void invisibleCharactersGiveNoExtraGuesses() throws Exception {
-        mistakes(5);
-
-        for (String username : List.of("arthur\u0001", "\u0002arthur", "arthur\t\u0000", "\u2003arthur ")) {
-            assertThat(statusOf(username, PASSWORD)).isEqualTo(429);
-        }
-    }
-
     private List<Integer> mistakes(int count) {
         return IntStream.range(0, count).mapToObj(i -> statusOf("arthur", "senha-errada")).toList();
     }
 
+    private static MockHttpServletRequestBuilder mistake() {
+        return post("/api/login").param("username", "arthur").param("password", "senha-errada");
+    }
+
     private int statusOf(String username, String password) {
+        return statusFrom(ADDRESS, username, password);
+    }
+
+    private int statusFrom(String address, String username, String password) {
         try {
-            return login(username, password).getStatus();
+            return sendFrom(address, post("/api/login").param("username", username).param("password", password))
+                    .getStatus();
         } catch (Exception failure) {
             throw new IllegalStateException(failure);
         }

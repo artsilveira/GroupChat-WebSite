@@ -86,14 +86,17 @@ backend/src/main/java/br/com/papagaio/
   member/AccessLinkController.java    rotas de quem recebe o link, sem login
   member/AdminController.java         rotas do administrador
   member/MembersController.java       lista de Pessoas
-  member/LoginAttempts.java           contagem de tentativas, em memória
+  member/LoginAttempts.java           contagem de erros por endereço de rede, em memória
   member/PasswordRule.java            tamanho aceito, extraído de FirstAdmin
   security/LoginLimitFilter.java      recusa o login de quem passou do limite
+  security/SessionMember.java         quem entrou e com qual versão da senha
+  web/ClientAddress.java              endereço de rede informado pela Cloudflare
   (mudam: MemberRepository, FirstAdmin, SecurityConfig, PageController)
 backend/src/main/resources/db/migration/V2__access_links.sql
 backend/src/main/resources/db/migration/V3__password_version.sql
 backend/src/test/java/br/com/papagaio/
-  PeopleTest.java, LoginLimitTest.java, member/AccessLinkTest.java, member/LoginAttemptsTest.java
+  PeopleTest.java, LoginLimitTest.java, web/ClientAddressTest.java,
+  member/AccessLinkTest.java, member/LoginAttemptsTest.java, member/LoginInProgressTest.java
 frontend/src/
   Layout.tsx, PeoplePage.tsx, Invites.tsx, NewLink.tsx, AccessPage.tsx, Field.tsx
   useAction.ts                        ação em andamento e aviso de erro, igual em todas as telas
@@ -209,58 +212,68 @@ returning '/acesso#' || (select value from token) as final_do_link;
 
 **Entrega para as próximas:** `POST /api/login` responde 429 para quem passou do limite.
 
-- `LoginAttempts(Clock clock)`, com `boolean register(String username)`, que conta a tentativa e devolve se ela é permitida, `void undo(String username)`, que desconta uma, e `void clear(String username)`
+- `LoginAttempts(Clock clock)`, com `boolean register(String address)`, que conta a tentativa e devolve se ela é permitida, `void undo(String address)`, que desconta uma, e `void clear(String address)`
+- `ClientAddress.of(request)`, que devolve o endereço de rede de quem fez o pedido
+
+A primeira versão contava por usuário. A revisão de segurança mostrou que qualquer pessoa conseguiria bloquear a conta das outras, então a contagem passou a ser por endereço de rede.
 
 - [x] **1. Escrever `LoginAttemptsTest`**, sem banco e com relógio controlado:
 
 | Teste | Confere |
 |---|---|
-| `sixthAttemptIsRefused` | cinco tentativas passam, e a sexta não |
-| `countRestartsAfter15Minutes` | 15 minutos depois da primeira tentativa, a contagem recomeça |
-| `nameVariationsCountTogether` | `" Arthur"` e `ARTHUR` contam juntos, assim como nomes iguais nas 30 primeiras letras |
-| `undoneAttemptDoesNotCount` | uma tentativa desfeita não gasta uma das cinco |
-| `floodingWithNamesGivesNoExtraGuesses` | com `arthur` bloqueado, tentativas com outros 10.000 nomes não o liberam |
-| `fullTableRefusesOnlyNewNames` | com a tabela cheia, um nome novo é recusado, e um nome já contado segue com as tentativas que tinha |
-| `fullTableOpensAgain` | 15 minutos depois, os nomes vencidos saem e um nome novo é aceito |
+| `eleventhAttemptIsRefused` | dez tentativas passam, e a próxima não |
+| `countRestartsAfter15Minutes` | 15 minutos depois da primeira tentativa, a contagem recomeça, mesmo que a pessoa tenha insistido |
+| `insistingForHoursBlocksOnlyWhoInsists` | um endereço erra por oito janelas seguidas, e outro nunca é recusado |
+| `undoneAttemptDoesNotCount` | uma tentativa desfeita não gasta uma das dez |
+| `fullTableForgetsTheOldestAndRefusesNobody` | com a tabela cheia, todos os endereços novos são aceitos, e o mais antigo é esquecido, mesmo bloqueado |
 
-- [x] **2. Escrever `LoginLimitTest`:**
+- [x] **2. Escrever `ClientAddressTest`:** o endereço vem só do `CF-Connecting-IP`. Sem ele, ou com um valor inválido, o resultado é sempre "desconhecido", mesmo que o pedido traga outros cabeçalhos.
+- [x] **3. Escrever `LoginLimitTest`:**
 
 | Teste | Confere |
 |---|---|
-| `fiveMistakesBlockTheUser` | cinco 401 e, na sexta, 429 até com a senha certa |
-| `unknownUserIsBlockedToo` | mesmo comportamento, para não revelar quem existe |
-| `otherMembersAndOpenSessionsAreNotAffected` | outro membro entra, e a sessão já aberta de quem foi bloqueado continua com 200 |
-| `successClearsTheCount` | quatro erros, um acerto e mais quatro erros não bloqueiam |
-| `emptyPasswordCountsToo` | cinco senhas vazias e, na sexta tentativa, 429 |
-| `databaseFailureDoesNotCount` | depois de quatro erros, cinco 503 seguidos não bloqueiam, mas também não perdoam os erros |
-| `simultaneousAttemptsRespectTheLimit` | de vinte tentativas ao mesmo tempo, no máximo cinco recebem 401 |
+| `strangerCannotBlockAnAccount` | alguém erra a senha de `arthur` 50 vezes, e `arthur` entra de outro endereço |
+| `fullTableDoesNotStopAnyone` | com 10.000 registros na tabela, o administrador entra |
+| `tenMistakesBlockTheAddress` | dez 401 e, na próxima, 429 até com a senha certa |
+| `changingTheUserGivesNoExtraGuesses` | erros em usuários diferentes se somam, existam eles ou não |
+| `forgedHeadersGiveNoExtraGuesses` | variar `X-Forwarded-For`, `Forwarded` e `True-Client-IP` não muda a contagem |
+| `requestsWithoutAValidAddressCountTogether` | sem o cabeçalho da Cloudflare, ou com ele inválido, todos contam juntos, e quem chega com ele não é afetado |
+| `openSessionsAreNotAffected` | a sessão já aberta de quem foi bloqueado continua com 200 |
+| `successDoesNotCount` | onze logins certos seguidos funcionam |
+| `successDoesNotForgiveMistakes` | nove erros, um acerto e mais um erro bloqueiam |
+| `emptyPasswordCountsToo` | dez senhas vazias e, na próxima tentativa, 429 |
+| `databaseFailureDoesNotCount` | depois de nove erros, cinco 503 seguidos não bloqueiam, mas também não perdoam os erros |
+| `simultaneousAttemptsRespectTheLimit` | de trinta tentativas ao mesmo tempo, só dez recebem 401 |
 | `newPasswordUnblocks` | depois de usar um link de nova senha, o login dá 204 |
-| `lookalikeNamesAreNotTheSameUser` | `caİo` não entra como `caio`. O PostgreSQL e o Java convertem esse "İ" de formas diferentes, e cada variação daria mais cinco palpites |
-| `invisibleCharactersGiveNoExtraGuesses` | `arthur` com um caractere invisível conta como `arthur`, porque o Spring tira esse caractere antes de conferir a senha |
+| `lookalikeNamesAreNotTheSameUser` | `caİo` não entra como `caio`, porque a conversão para minúsculas é feita só no Java |
 
-- [x] **3. Rodar e ver falhar.** Depois, implementar `LoginLimitFilter`, colocado logo antes do filtro de login do Spring. Ele conta **antes** de conferir a senha, para tentativas simultâneas não escaparem, e limpa a contagem quando o login dá certo. Se o banco falhar, desconta só aquela tentativa: se perdoasse todas, bastaria provocar uma falha para ganhar mais palpites. A conversão para minúsculas passa a ser feita só no Java. `AccessLinkService.use` também limpa a do usuário que acabou de criar a senha. O filtro é criado dentro do `SecurityConfig`, sem `@Component`, senão o Spring Boot também o executaria fora da ordem.
-- [x] **4. Em `IntegrationTest`**, limpar a contagem do usuário `arthur` antes de cada teste, porque a aplicação é compartilhada entre eles.
-- [x] **5. Rodar** `./mvnw test`. Esperado: todos passam. Commit: `Limite de tentativas de login`.
+- [x] **4. Rodar e ver falhar.** Depois, implementar `LoginLimitFilter`, colocado logo antes do filtro de login do Spring. Ele conta **antes** de conferir a senha, para tentativas simultâneas não escaparem, e desconta a tentativa que não foi um erro de senha. Se um acerto ou uma falha zerasse a contagem, bastaria entrar na própria conta, ou provocar a falha, para ganhar mais palpites. Usar um link zera a contagem do endereço, porque quem esqueceu a senha pode ter errado até ser bloqueado. O filtro é criado dentro do `SecurityConfig`, sem `@Component`, senão o Spring Boot também o executaria fora da ordem.
+- [x] **5. Em `IntegrationTest`**, limpar a contagem do endereço usado antes de cada teste, porque a aplicação é compartilhada entre eles.
+- [x] **6. Rodar** `./mvnw test`. Esperado: todos passam.
 
-**Como a contagem funciona.** A tabela guarda cada nome tentado, quantas vezes e quando começou. Um nome só sai dela por um login certo, por uma senha nova ou quando completa 15 minutos.
+**Como a contagem funciona.** São dez erros por endereço a cada 15 minutos, somando todos os usuários. São dez, e não cinco, porque amigos no mesmo Wi-Fi dividem a contagem. Um endereço só sai da tabela por um link usado, quando completa 15 minutos ou quando a tabela enche.
 
-**Dá para contornar usando muitos nomes?** Não. A tabela guarda até 10.000 nomes e, cheia, recusa os novos em vez de esquecer os antigos. Se os antigos saíssem, bastaria encher a tabela para liberar o alvo. Com 0,1 CPU, o servidor recusa 24 senhas vazias por segundo, então 1.000 nomes passariam em 42 segundos. Em uma simulação de uma hora com esse ritmo:
+**De onde vem o endereço.** Só do cabeçalho `CF-Connecting-IP`, preenchido pela Cloudflare. `X-Forwarded-For` mantém o que o cliente escreveu, e `True-Client-IP` só é preenchido em planos pagos da Cloudflare. Verificado em 23/12/2026 no endereço público do site:
 
-| Quando a tabela enche | Palpites no mesmo usuário em uma hora |
+| Pergunta | Resultado |
 |---|---|
-| O nome mais antigo sai, com 1.000 nomes | 435 |
-| Nomes novos são recusados, com 10.000 nomes | 15 |
+| O cliente consegue enviar o próprio `CF-Connecting-IP`? | Não. A Cloudflare recusa com 403 (erro 1000), e o pedido não chega ao Render |
+| O site atende por outros endereços da Cloudflare? | Não no que foi testado: 403 (erro 1034). O nome só aponta para dois endereços IPv4 do próprio Render, atendidos pela Cloudflare |
+| Outro serviço do Render consegue chamar o site por dentro? | Não. [Serviços grátis não recebem tráfego da rede privada](https://render.com/docs/free) |
+| O cabeçalho chega ao aplicativo? | **Falta conferir no Render.** É o passo 4 da tarefa 6 |
+| Existe algum caminho público até o Render sem a Cloudflare? | O Render [afirma que não](https://render.com/articles/how-render-handles-ddos-attacks), e não encontramos nenhum documentado. De fora, não dá para provar |
 
-**O que ainda pode acontecer:**
+**Quando o cabeçalho falta ou é inválido,** o site não usa nenhum outro. Todos os pedidos assim contam juntos, como um endereço só, e um aviso aparece nos registros a cada login. Quem chega pela Cloudflare não é afetado. Se o cabeçalho faltasse para todo mundo, dez erros de qualquer pessoa bloqueariam os logins novos de todos por até 15 minutos. Por isso o aviso nunca pode aparecer no Render. No seu computador ele é normal, porque não há Cloudflare.
 
-- **Tabela cheia.** Durante um ataque assim, quem não está conectado pode ter que esperar até 15 minutos para entrar, mesmo com um link novo. Quem está conectado não percebe. São 10.000 nomes, e não 1.000, para isso ser dez vezes mais trabalhoso. A tabela cheia ocupa menos de 1 MB.
-- **Bloqueio de propósito.** Quem souber o usuário de alguém consegue impedir um login novo dessa pessoa enquanto continuar errando a senha dela, com cinco pedidos a cada 15 minutos. Ninguém entra na conta nem vê nada, e quem já está conectado não percebe.
+**O que o limite não resolve.** Ele é uma proteção básica contra abuso, e não uma defesa contra ataques distribuídos:
+
+- **Muitos endereços.** Cada um ganha os seus dez palpites, e com mais de 10.000 a tabela esquece registros ainda ativos, até de quem estava bloqueado. É uma escolha: recusar endereços novos impediria todo mundo de entrar. O que segura os palpites nesse caso é a senha de 12 caracteres e o servidor, que confere cerca de uma por segundo. Uma senha óbvia, como `123456789012`, não aguenta.
+- **Mesma rede.** Quem está no mesmo Wi-Fi, ou atrás do mesmo endereço da operadora, ainda pode bloquear logins novos dali. Trocar de rede ou usar um link de nova senha resolve, e quem já está conectado não percebe.
+- **IPv6.** Hoje o site só atende por IPv4. Se o Render passar a atender por IPv6, a contagem precisa ser por bloco `/64`, porque uma única pessoa recebe um bloco inteiro.
+- **Um caminho sem a Cloudflare.** Se existisse, quem o usasse escolheria o próprio endereço: teria palpites sem limite e poderia bloquear um endereço que já conhecesse. As senhas, as sessões e as permissões continuariam valendo.
 - **Reinício.** A contagem fica só na memória e zera quando o servidor reinicia: ao publicar uma versão, quando o Render decide reiniciar e quando o site acorda. Quem ataca não ganha nada esperando o site dormir, porque isso leva os mesmos 15 minutos sem nenhum acesso.
-- **Muito tempo.** O limite permite no máximo 480 palpites por dia em cada usuário. É muito pouco para adivinhar uma senha de 12 caracteres que não seja óbvia.
 
 **Por que não no banco:** um ataque manteria o Neon acordado até esgotar o mês. Como só existe um servidor, a memória basta.
-
-**Por que não por endereço de rede:** esse endereço chega em um cabeçalho que quem ataca pode conseguir forjar, e os amigos podem estar na mesma rede.
 
 ### Tarefa 4: Telas
 
@@ -324,12 +337,20 @@ O README do repositório também explica a recuperação de verdade: restaurar e
 
 - [x] **1. Revisar** o código da branch para simplificar e fazer uma revisão de segurança das mudanças, porque a etapa mexe em login, senhas e permissões. Corrigir o que for importante antes de publicar. Feito em 23/12/2026, com dois achados de gravidade média:
   - **Login em andamento durante a troca de senha ou a remoção.** Ele podia gravar uma sessão válida depois que as antigas foram apagadas. Corrigido: a sessão guarda a versão da senha usada, e cada pedido confere no banco se ela ainda é a atual e se a pessoa continua no grupo. `LoginInProgressTest` reproduz os dois casos.
-  - **Bloqueio de propósito.** É a consequência do limite por nome de usuário, explicada na tarefa 3. Não foi alterado.
+  - **Bloqueio de propósito.** Com o limite por usuário, qualquer pessoa podia impedir os logins de um membro ou, enchendo a tabela, de todos. Corrigido: a contagem passou a ser por endereço de rede, explicada na tarefa 3. `LoginLimitTest` reproduz os dois casos.
 - [x] **2. Atualizar** o `README.md`, com o endereço do site, a recuperação do administrador e o repositório de backup, e tirar de "Em aberto", na arquitetura, o nome e o tempo de inicialização, já resolvidos.
 - [x] **3. Medir a imagem** com 0,1 CPU e 512 MB, como na etapa 1. O pico de memória fica abaixo de 300 MB, e o início, abaixo de 90 segundos. Medido em 23/12/2026: 28,5 s e 139 MB.
-- [ ] **4. Você:** com um backup recente guardado, apontar o serviço do Render para a branch `etapa-2-membros`, em Settings.
-- [ ] **5. Você:** pelo celular, convidar uma pessoa pelo WhatsApp e ver o nome dela em Pessoas. De preferência, com o site dormindo quando ela abrir o link. Gerar um link de nova senha para ela. Executar a recuperação do administrador uma vez, para não descobrir um problema no dia em que precisar.
-- [ ] **6. Você:** validar a etapa. Só então a branch entra na `main`, e o Render volta a apontar para ela.
+- [ ] **4. Conferir o endereço real no Render, antes de enviar a branch.** Você cria no Render um serviço grátis e temporário com a imagem pública `traefik/whoami`, que só devolve os cabeçalhos recebidos. Não precisa de repositório nem do nosso código:
+  1. **New > Web Service > Existing Image**, com `docker.io/traefik/whoami:v1.11`, plano **Free** e a variável `WHOAMI_PORT_NUMBER` com o valor `10000`. Se pedir cartão, pare.
+  2. Abrir o endereço dele no computador e no 4G. O `Cf-Connecting-Ip` precisa ser o endereço de cada rede.
+  3. Repetir os pedidos forjados. Nenhum pode mudar o `Cf-Connecting-Ip` que chega.
+  4. Apagar o serviço.
+
+  Se o cabeçalho não chegar, vier igual para as duas redes ou puder ser escolhido pelo cliente, a etapa para aqui até existir outra solução.
+- [ ] **5. Você:** com um backup recente guardado, apontar o serviço do Render para a branch `etapa-2-membros`, em Settings.
+- [ ] **6. Conferir o limite no site de verdade.** Dez erros pelo computador, com cabeçalhos forjados e diferentes, e o próximo dá 429. Ao mesmo tempo, você entra pelo 4G. Nos Logs do Render, o aviso sobre o `CF-Connecting-IP` não aparece.
+- [ ] **7. Você:** pelo celular, convidar uma pessoa pelo WhatsApp e ver o nome dela em Pessoas. De preferência, com o site dormindo quando ela abrir o link. Gerar um link de nova senha para ela. Executar a recuperação do administrador uma vez, para não descobrir um problema no dia em que precisar.
+- [ ] **8. Você:** validar a etapa. Só então a branch entra na `main`, e o Render volta a apontar para ela.
 
 ## Fora desta etapa
 

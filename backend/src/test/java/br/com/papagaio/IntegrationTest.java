@@ -25,6 +25,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
 public abstract class IntegrationTest {
     protected static final String PASSWORD = "senha-de-teste-comprida";
+    /** O endereço de rede de quem envia, quando o teste não escolhe outro. */
+    protected static final String ADDRESS = "203.0.113.1";
     protected static final String PASSWORD_HASH = new BCryptPasswordEncoder(4).encode(PASSWORD);
 
     @ServiceConnection
@@ -36,12 +38,12 @@ public abstract class IntegrationTest {
 
     @Autowired protected MockMvc mvc;
     @Autowired protected JdbcClient jdbc;
-    @Autowired private LoginAttempts loginAttempts;
+    @Autowired protected LoginAttempts loginAttempts;
 
     /** O banco e a aplicação são os mesmos para todos os testes. */
     @BeforeEach
     void clearSharedState() {
-        loginAttempts.clear("arthur");
+        loginAttempts.clear(ADDRESS);
         jdbc.sql("truncate members, spring_session cascade").update();
     }
 
@@ -70,8 +72,18 @@ public abstract class IntegrationTest {
         return mvc.perform(get("/api/me").cookie(session)).andReturn().getResponse();
     }
 
-    /** Envia como o navegador: busca o token e o devolve no cookie e no cabeçalho. */
     protected MockHttpServletResponse send(MockHttpServletRequestBuilder request) throws Exception {
+        return sendFrom(ADDRESS, request);
+    }
+
+    /** Envia como a Cloudflare, que informa o endereço de quem fez o pedido. */
+    protected MockHttpServletResponse sendFrom(String address, MockHttpServletRequestBuilder request)
+            throws Exception {
+        return sendDirectly(request.header("CF-Connecting-IP", address));
+    }
+
+    /** Envia como o navegador: busca o token e o devolve no cookie e no cabeçalho. */
+    protected MockHttpServletResponse sendDirectly(MockHttpServletRequestBuilder request) throws Exception {
         Cookie token = mvc.perform(get("/api/csrf")).andReturn().getResponse().getCookie("XSRF-TOKEN");
         return mvc.perform(request.cookie(token).header("X-XSRF-TOKEN", token.getValue())).andReturn().getResponse();
     }

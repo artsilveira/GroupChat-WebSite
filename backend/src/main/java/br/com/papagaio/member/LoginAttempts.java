@@ -4,53 +4,52 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashMap;
-import java.util.Map;
 
 /**
- * Limita os palpites de senha por nome de usuário. Fica na memória, porque um ataque gravado no banco o manteria
- * acordado até acabar o plano grátis.
+ * Limita os erros de senha por endereço de rede. Não conta por usuário, porque qualquer um bloquearia a conta dos
+ * outros. É uma proteção básica contra abuso, e não contra ataques distribuídos: cada endereço ganha os seus palpites.
+ * Fica na memória, porque um ataque gravado no banco o manteria acordado até acabar o plano grátis.
  */
 public class LoginAttempts {
-    private static final int MAX_ATTEMPTS = 5;
+    private static final int MAX_ATTEMPTS = 10;
     private static final Duration WINDOW = Duration.ofMinutes(15);
-    private static final int MAX_NAMES = 10_000;
-    /** O maior usuário aceito em um convite. Nomes maiores são cortados, para a tabela cheia ocupar pouco. */
-    private static final int MAX_NAME_LENGTH = 30;
+    private static final int MAX_ADDRESSES = 10_000;
 
     private record Count(Instant since, int attempts) {}
 
     private final Clock clock;
-    /** Do nome mais antigo para o mais novo, porque mudar um valor não muda a posição dele. */
-    private final Map<String, Count> counts = new LinkedHashMap<>();
+    /** Do endereço mais antigo para o mais novo, porque mudar um valor não muda a posição dele. */
+    private final LinkedHashMap<String, Count> counts = new LinkedHashMap<>();
 
     public LoginAttempts(Clock clock) {
         this.clock = clock;
     }
 
     /** Conta a tentativa e devolve se ela é permitida. */
-    public synchronized boolean register(String username) {
+    public synchronized boolean register(String address) {
         Instant now = clock.instant();
         forgetExpired(now);
 
-        String name = key(username);
-        Count count = counts.getOrDefault(name, new Count(now, 0));
-        // Com a tabela cheia, esquecer um nome antigo permitiria liberar alguém bloqueado enchendo a tabela.
-        boolean noRoom = counts.size() >= MAX_NAMES && !counts.containsKey(name);
-        if (noRoom || count.attempts() >= MAX_ATTEMPTS) {
+        Count count = counts.getOrDefault(address, new Count(now, 0));
+        if (count.attempts() >= MAX_ATTEMPTS) {
             return false;
         }
-        counts.put(name, new Count(count.since(), count.attempts() + 1));
+        counts.put(address, new Count(count.since(), count.attempts() + 1));
+        if (counts.size() > MAX_ADDRESSES) {
+            // Esquece até quem está bloqueado. Recusar endereços novos impediria todo mundo de entrar.
+            counts.pollFirstEntry();
+        }
         return true;
     }
 
-    /** Desconta uma tentativa que não chegou a conferir a senha. */
-    public synchronized void undo(String username) {
-        counts.computeIfPresent(key(username), (name, count) ->
+    /** Desconta uma tentativa que não foi um erro de senha. */
+    public synchronized void undo(String address) {
+        counts.computeIfPresent(address, (key, count) ->
                 count.attempts() == 1 ? null : new Count(count.since(), count.attempts() - 1));
     }
 
-    public synchronized void clear(String username) {
-        counts.remove(key(username));
+    public synchronized void clear(String address) {
+        counts.remove(address);
     }
 
     private void forgetExpired(Instant now) {
@@ -58,10 +57,5 @@ public class LoginAttempts {
         while (oldestFirst.hasNext() && !oldestFirst.next().since().plus(WINDOW).isAfter(now)) {
             oldestFirst.remove();
         }
-    }
-
-    private static String key(String username) {
-        String name = MemberRepository.normalize(username);
-        return name.length() > MAX_NAME_LENGTH ? name.substring(0, MAX_NAME_LENGTH) : name;
     }
 }

@@ -14,80 +14,60 @@ class LoginAttemptsTest {
     private final LoginAttempts attempts = new LoginAttempts(clock);
 
     @Test
-    void sixthAttemptIsRefused() {
-        assertThat(allowedOf(6, "arthur")).isEqualTo(5);
+    void eleventhAttemptIsRefused() {
+        assertThat(allowedOf(11, "casa")).isEqualTo(10);
     }
 
     @Test
     void countRestartsAfter15Minutes() {
-        attempts.register("arthur");
+        attempts.register("casa");
         clock.advance(Duration.ofMinutes(14));
-        allowedOf(5, "arthur");
-        assertThat(attempts.register("arthur")).isFalse();
+        allowedOf(10, "casa");
+        assertThat(attempts.register("casa")).isFalse();
 
         clock.advance(Duration.ofMinutes(1));
 
-        assertThat(allowedOf(6, "arthur")).isEqualTo(5);
+        assertThat(allowedOf(11, "casa")).isEqualTo(10);
     }
 
     @Test
-    void nameVariationsCountTogether() {
-        allowedOf(3, " Arthur");
-        assertThat(allowedOf(3, "ARTHUR")).isEqualTo(2);
-
-        String longName = "a".repeat(30);
-        allowedOf(3, longName + "b");
-        assertThat(allowedOf(3, longName + "c")).isEqualTo(2);
+    void insistingForHoursBlocksOnlyWhoInsists() {
+        for (int window = 0; window < 8; window++) {
+            assertThat(allowedOf(50, "estranho")).isEqualTo(10);
+            assertThat(attempts.register("casa")).isTrue();
+            clock.advance(Duration.ofMinutes(15));
+        }
     }
 
     @Test
     void undoneAttemptDoesNotCount() {
-        allowedOf(4, "arthur");
+        allowedOf(9, "casa");
 
-        attempts.register("arthur");
-        attempts.undo("arthur");
+        attempts.register("casa");
+        attempts.undo("casa");
 
-        assertThat(allowedOf(2, "arthur")).isOne();
+        assertThat(allowedOf(2, "casa")).isOne();
     }
 
+    /** A limitação conhecida: com muitos endereços, dá para fazer a tabela esquecer quem estava bloqueado. */
     @Test
-    void floodingWithNamesGivesNoExtraGuesses() {
-        allowedOf(5, "arthur");
+    void fullTableForgetsTheOldestAndRefusesNobody() {
+        allowedOf(10, "mais antigo");
+        clock.advance(Duration.ofMinutes(1));
+        allowedOf(10, "segundo");
 
-        fillTable();
-
-        assertThat(attempts.register("arthur")).isFalse();
-    }
-
-    @Test
-    void fullTableRefusesOnlyNewNames() {
-        allowedOf(2, "arthur");
-
-        fillTable();
-
-        assertThat(attempts.register("ana")).isFalse();
-        assertThat(allowedOf(5, "arthur")).isEqualTo(3);
-    }
-
-    @Test
-    void fullTableOpensAgain() {
-        fillTable();
-
-        clock.advance(Duration.ofMinutes(15));
-
-        assertThat(attempts.register("ana")).isTrue();
-    }
-
-    private void fillTable() {
-        for (int i = 0; i < 10_000; i++) {
-            attempts.register("nome" + i);
+        for (int i = 0; i < 9_999; i++) {
+            assertThat(attempts.register("endereço" + i)).isTrue();
         }
+
+        assertThat(attempts.register("segundo")).isFalse();
+        assertThat(attempts.register("mais antigo")).isTrue();
     }
 
-    private int allowedOf(int count, String username) {
+    private int allowedOf(int count, String address) {
         int allowed = 0;
         for (int i = 0; i < count; i++) {
-            if (attempts.register(username)) {
+            if (attempts.register(address)) {
                 allowed++;
             }
         }
