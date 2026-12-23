@@ -47,11 +47,9 @@ public class MemberRepository {
                 .query(Person.class).list();
     }
 
-    /** Recebe o nome da autenticação, que é o id do membro, ou outro texto para quem não entrou. */
-    public boolean isAdmin(String id) {
-        return jdbc.sql("select exists (select from members where id::text = :id and admin and left_at is null)")
-                .param("id", id)
-                .query(Boolean.class).single();
+    /** Vazio quando a pessoa saiu do grupo ou trocou de senha depois de entrar. */
+    public Optional<Member> findBySession(UUID id, int passwordVersion) {
+        return findById(id).filter(member -> member.passwordVersion() == passwordVersion);
     }
 
     boolean isEmpty() {
@@ -80,7 +78,9 @@ public class MemberRepository {
     }
 
     void changePassword(UUID id, String passwordHash) {
-        jdbc.sql("update members set password_hash = :passwordHash where id = :id")
+        jdbc.sql("""
+                update members set password_hash = :passwordHash, password_version = password_version + 1
+                where id = :id""")
                 .param("passwordHash", passwordHash)
                 .param("id", id)
                 .update();

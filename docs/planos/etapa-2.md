@@ -91,6 +91,7 @@ backend/src/main/java/br/com/papagaio/
   security/LoginLimitFilter.java      recusa o login de quem passou do limite
   (mudam: MemberRepository, FirstAdmin, SecurityConfig, PageController)
 backend/src/main/resources/db/migration/V2__access_links.sql
+backend/src/main/resources/db/migration/V3__password_version.sql
 backend/src/test/java/br/com/papagaio/
   PeopleTest.java, LoginLimitTest.java, member/AccessLinkTest.java, member/LoginAttemptsTest.java
 frontend/src/
@@ -253,6 +254,7 @@ returning '/acesso#' || (select value from token) as final_do_link;
 **O que ainda pode acontecer:**
 
 - **Tabela cheia.** Durante um ataque assim, quem não está conectado pode ter que esperar até 15 minutos para entrar, mesmo com um link novo. Quem está conectado não percebe. São 10.000 nomes, e não 1.000, para isso ser dez vezes mais trabalhoso. A tabela cheia ocupa menos de 1 MB.
+- **Bloqueio de propósito.** Quem souber o usuário de alguém consegue impedir um login novo dessa pessoa enquanto continuar errando a senha dela, com cinco pedidos a cada 15 minutos. Ninguém entra na conta nem vê nada, e quem já está conectado não percebe.
 - **Reinício.** A contagem fica só na memória e zera quando o servidor reinicia: ao publicar uma versão, quando o Render decide reiniciar e quando o site acorda. Quem ataca não ganha nada esperando o site dormir, porque isso leva os mesmos 15 minutos sem nenhum acesso.
 - **Muito tempo.** O limite permite no máximo 480 palpites por dia em cada usuário. É muito pouco para adivinhar uma senha de 12 caracteres que não seja óbvia.
 
@@ -320,7 +322,9 @@ O README do repositório também explica a recuperação de verdade: restaurar e
 
 ### Tarefa 6: Publicar e validar
 
-- [ ] **1. Revisar** o código da branch para simplificar e fazer uma revisão de segurança das mudanças, porque a etapa mexe em login, senhas e permissões. Corrigir o que for importante antes de publicar.
+- [x] **1. Revisar** o código da branch para simplificar e fazer uma revisão de segurança das mudanças, porque a etapa mexe em login, senhas e permissões. Corrigir o que for importante antes de publicar. Feito em 23/12/2026, com dois achados de gravidade média:
+  - **Login em andamento durante a troca de senha ou a remoção.** Ele podia gravar uma sessão válida depois que as antigas foram apagadas. Corrigido: a sessão guarda a versão da senha usada, e cada pedido confere no banco se ela ainda é a atual e se a pessoa continua no grupo. `LoginInProgressTest` reproduz os dois casos.
+  - **Bloqueio de propósito.** É a consequência do limite por nome de usuário, explicada na tarefa 3. Não foi alterado.
 - [x] **2. Atualizar** o `README.md`, com o endereço do site, a recuperação do administrador e o repositório de backup, e tirar de "Em aberto", na arquitetura, o nome e o tempo de inicialização, já resolvidos.
 - [x] **3. Medir a imagem** com 0,1 CPU e 512 MB, como na etapa 1. O pico de memória fica abaixo de 300 MB, e o início, abaixo de 90 segundos. Medido em 23/12/2026: 28,5 s e 139 MB.
 - [ ] **4. Você:** com um backup recente guardado, apontar o serviço do Render para a branch `etapa-2-membros`, em Settings.

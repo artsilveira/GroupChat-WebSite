@@ -5,6 +5,7 @@ import br.com.papagaio.member.Member;
 import br.com.papagaio.member.MemberRepository;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -16,13 +17,14 @@ import org.springframework.core.serializer.support.SerializingConverter;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationServiceException;
+import org.springframework.security.authentication.CredentialsExpiredException;
+import org.springframework.security.authentication.InsufficientAuthenticationException;
 import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.CsrfConfigurer;
 import org.springframework.security.config.annotation.web.configurers.RequestCacheConfigurer;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -51,8 +53,11 @@ class SecurityConfig {
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers("/api/csrf", LOGIN_PATH, "/api/access-links/*").permitAll()
                         .requestMatchers("/api/admin/**").access((authentication, request) ->
-                                new AuthorizationDecision(members.isAdmin(authentication.get().getName())))
-                        .requestMatchers("/api/**").authenticated()
+                                new AuthorizationDecision(findMember(members, authentication.get()).admin()))
+                        .requestMatchers("/api/**").access((authentication, request) -> {
+                            findMember(members, authentication.get());
+                            return new AuthorizationDecision(true);
+                        })
                         .anyRequest().permitAll())
                 .formLogin(login -> login
                         .loginProcessingUrl(LOGIN_PATH)
@@ -77,6 +82,18 @@ class SecurityConfig {
                 .build();
     }
 
+    /**
+     * Confere a sessão no banco a cada pedido. Apagar as sessões na troca de senha não basta: um login que já conferiu
+     * a senha antiga pode gravar a dele logo depois. Sem uma sessão válida, a resposta é 401.
+     */
+    private static Member findMember(MemberRepository members, Authentication authentication) {
+        if (authentication.getPrincipal() instanceof SessionMember session) {
+            return members.findBySession(UUID.fromString(session.getUsername()), session.passwordVersion())
+                    .orElseThrow(() -> new CredentialsExpiredException("a sessão não vale mais"));
+        }
+        throw new InsufficientAuthenticationException("é preciso entrar");
+    }
+
     /** Banco fora do ar não é senha errada, e a tela precisa saber a diferença. */
     private static HttpStatus statusFor(AuthenticationException failure) {
         return failure instanceof AuthenticationServiceException
@@ -84,16 +101,11 @@ class SecurityConfig {
                 : HttpStatus.UNAUTHORIZED;
     }
 
-    /** A sessão guarda só o id. Nome e permissões vêm do banco a cada pedido, então mudanças valem na hora. */
     @Bean
     UserDetailsService userDetailsService(MemberRepository members) {
         return username -> members.findByUsername(username)
-                .map(SecurityConfig::toUserDetails)
+                .map(SessionMember::new)
                 .orElseThrow(() -> new UsernameNotFoundException("membro não encontrado"));
-    }
-
-    private static UserDetails toUserDetails(Member member) {
-        return User.withUsername(member.id().toString()).password(member.passwordHash()).build();
     }
 
     @Bean
