@@ -20,7 +20,7 @@ public class MemberRepository {
                 .query(Member.class).optional();
     }
 
-    public Optional<Member> findById(UUID id) {
+    Optional<Member> findById(UUID id) {
         return jdbc.sql("select * from members where id = :id").param("id", id).query(Member.class).optional();
     }
 

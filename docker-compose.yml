@@ -2,7 +2,7 @@
 name: papagaio
 services:
   banco:
-    image: postgres:17-alpine
+    image: postgres:18-alpine
     environment:
       POSTGRES_DB: papagaio
       POSTGRES_USER: ${SPRING_DATASOURCE_USERNAME}
@@ -10,7 +10,7 @@ services:
     ports:
       - "127.0.0.1:5433:5432"
     volumes:
-      - banco:/var/lib/postgresql/data
+      - banco:/var/lib/postgresql
 
 volumes:
   banco:
