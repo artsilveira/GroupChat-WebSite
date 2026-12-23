@@ -18,9 +18,9 @@ O que os documentos aprovados não diziam, e o que escolhi:
 |---|---|---|
 | Validade dos links | 7 dias, uma vez só | Dá tempo para quem demora a abrir. Um link novo de senha cancela o anterior |
 | Nome que aparece no site | Você escreve ao convidar | A pessoa só cria usuário e senha, com um campo a menos |
-| Senha dos membros | Pelo menos 8 caracteres | Com o limite de tentativas, é suficiente. `ADMIN_PASSWORD` continua com 12 |
+| Senha | De 12 caracteres a 72 bytes, para todos | Sem exigir maiúsculas, números ou símbolos. Uma frase curta serve. É a mesma regra de `ADMIN_PASSWORD` |
 | Usuário | De 2 a 30 letras sem acento, números, ponto, hífen ou sublinhado | Evita que "João" e "joao" virem uma dúvida na hora de entrar |
-| Limite de tentativas | 5 erros no mesmo usuário fazem esperar até 15 minutos | Quem já está conectado não é afetado |
+| Limite de tentativas | 5 erros no mesmo usuário fazem esperar até 15 minutos | Quem já está conectado não é afetado. Os limites da proteção estão na tarefa 3 |
 | Sua recuperação de acesso | Um comando no painel do Neon gera o seu link | Só quem já controla o banco consegue usar, e não cria uma porta nova no site |
 
 ## Regras que valem para todas as tarefas
@@ -40,7 +40,9 @@ As da etapa 1 continuam: nenhum cartão, código em inglês, textos em portuguê
 
 **Alguém sai.** Você toca em "Remover do grupo" e confirma. A pessoa perde o acesso na hora e some de Pessoas. A linha dela continua em `members`, com a data de saída, para o conteúdo das próximas etapas manter o nome.
 
-**Você esquece a senha.** Você executa `docs/recuperar-administrador.sql` no SQL Editor do Neon. O resultado é um link válido por uma hora, que abre a mesma página de nova senha.
+**Você esquece a senha.** Você executa `docs/recuperar-administrador.sql` no SQL Editor do Neon. O resultado é o final do link, `/acesso/...`, válido por uma hora. Você o coloca depois do endereço do site e abre a mesma página de nova senha.
+
+**O endereço do site** fica escrito em um lugar só, na seção "Publicar" do `README.md`, para as pessoas consultarem. Nenhum código, SQL ou configuração depende dele. O comando do administrador devolve só o final do link, e os links criados em Pessoas usam o endereço em que o site está aberto. Trocar de endereço é editar essa linha do README.
 
 ## Situações fáceis de esquecer
 
@@ -51,6 +53,7 @@ As da etapa 1 continuam: nenhum cartão, código em inglês, textos em portuguê
 | O usuário escolhido já existe | Aviso para escolher outro, e o convite continua valendo | 1 |
 | Quem esqueceu a senha errou até ser bloqueado | O link novo também libera a entrada | 3 |
 | Muitas tentativas chegam juntas para driblar a contagem | O limite vale mesmo assim | 3 |
+| Alguém tenta entrar com milhares de nomes inventados | Quem estava bloqueado continua bloqueado | 3 |
 | A cópia do banco falha no meio | Nada é guardado, e o GitHub avisa por e-mail | 5 |
 
 ## Arquivos
@@ -75,7 +78,7 @@ frontend/src/
 docs/recuperar-administrador.sql
 
 Repositório privado papagaio-backup:
-  .github/workflows/backup.yml, restaurar.ps1, README.md
+  .github/workflows/backup.yml, chave-publica.txt, restaurar.ps1, README.md
 ```
 
 ---
@@ -107,7 +110,7 @@ create table access_links (
 - `AccessLinkService.invite(UUID groupId, String name): String`, que devolve o código
 - `AccessLinkService.newPassword(Member member): String`, que troca o link anterior do membro
 - `AccessLinkService.use(String token, String username, String password): void`
-- `PasswordRule.accepts(String password, int minCharacters): boolean`, com o máximo de 72 bytes do BCrypt
+- `PasswordRule.accepts(String password): boolean`, com o mínimo de 12 caracteres e o máximo de 72 bytes do BCrypt, sem outra exigência. `FirstAdmin` passa a usar a mesma regra
 
 - [ ] **1. Escrever `AccessLinkTest`:**
 
@@ -119,13 +122,15 @@ create table access_links (
 | `simultaneousUsesCreateOneMember` | dois `POST` ao mesmo tempo, com usuários diferentes: um 204, um 404 e um membro novo |
 | `takenUsernameKeepsTheLink` | `" ARTHUR"` dá 409, e em seguida `ana` dá 204 |
 | `expiredAndUnknownLinksLookTheSame` | 404 com o mesmo corpo, no `GET` e no `POST` |
-| `invalidCredentialsAreRefused` | 400 para senha de 7 caracteres, senha de 73 bytes e os usuários `a`, `joão` e `ana maria`. O link continua valendo |
+| `simplePhraseIsAccepted` | `arara azul no telhado`, só com minúsculas e espaços, dá 204 e entra |
+| `invalidCredentialsAreRefused` | 400 para senha de 11 caracteres, senha de 73 bytes e os usuários `a`, `joão` e `ana maria`. O link continua valendo |
 | `newPasswordEndsEverySession` | o cookie antigo e a senha antiga dão 401, e a senha nova entra |
 | `newPasswordChangesOnlyThePassword` | `username` enviado no formulário é ignorado; usuário, nome e `admin` não mudam |
 | `newLinkReplacesThePrevious` | o primeiro link de senha passa a dar 404 |
 | `databaseStoresOnlyTheHash` | nenhuma coluna de `access_links` contém o código |
 | `secretsNeverLeak` | com o pedido recusado e com o banco falhando, senha e código não aparecem na resposta nem nos registros |
-| `administratorRecoversAccess` | executa o arquivo `docs/recuperar-administrador.sql` como está, usa o link devolvido e entra com a senha nova |
+| `administratorRecoversAccess` | o fluxo completo: o administrador está conectado em dois aparelhos; o teste executa `docs/recuperar-administrador.sql` como está no arquivo e abre o final de link devolvido; a senha nova dá 204; as duas sessões antigas e a senha antiga passam a dar 401; o login com a senha nova dá 204, e `/api/me` responde com o mesmo nome e `admin` verdadeiro; usar o link de novo dá 404 |
+| `recoveryLinkExpiresAndIsReplaced` | executado duas vezes, só o último link vale, e ele dá 404 depois de uma hora |
 
 - [ ] **2. Rodar** `./mvnw test`. Esperado: os testes novos falham.
 - [ ] **3. Implementar.** O código tem 32 bytes de `SecureRandom`, em Base64 para endereços. Em `use`, a ordem importa:
@@ -142,7 +147,7 @@ select group_id, id, encode(sha256(value::bytea), 'hex'), now() + interval '1 ho
 from members, token
 where admin and left_at is null
 on conflict (member_id) do update set token_hash = excluded.token_hash, expires_at = excluded.expires_at
-returning 'https://papagaio.onrender.com/acesso/' || (select value from token) as link;
+returning '/acesso/' || (select value from token) as final_do_link;
 ```
 
 - [ ] **5. Rodar** `./mvnw test`. Esperado: todos passam. Commit: `Convites e links de nova senha`.
@@ -182,7 +187,17 @@ returning 'https://papagaio.onrender.com/acesso/' || (select value from token) a
 
 - `LoginAttempts(Clock clock)`, com `boolean register(String username)`, que conta a tentativa e devolve se ela é permitida, e `void clear(String username)`
 
-- [ ] **1. Escrever `LoginAttemptsTest`**, sem banco e com relógio controlado: a sexta tentativa é recusada; depois de 15 minutos da primeira, a contagem recomeça; `" Arthur"` e `ARTHUR` contam juntos; no máximo 1.000 usuários ficam na memória, e os mais antigos saem primeiro.
+- [ ] **1. Escrever `LoginAttemptsTest`**, sem banco e com relógio controlado:
+
+| Teste | Confere |
+|---|---|
+| `sixthAttemptIsRefused` | cinco tentativas passam, e a sexta não |
+| `countRestartsAfter15Minutes` | 15 minutos depois da primeira tentativa, a contagem recomeça |
+| `nameVariationsCountTogether` | `" Arthur"` e `ARTHUR` contam juntos, assim como nomes iguais nas 30 primeiras letras |
+| `floodingWithNamesGivesNoExtraGuesses` | com `arthur` bloqueado, tentativas com outros 10.000 nomes não o liberam |
+| `fullTableRefusesOnlyNewNames` | com a tabela cheia, um nome novo é recusado, e um nome já contado segue com as tentativas que tinha |
+| `fullTableOpensAgain` | 15 minutos depois, os nomes vencidos saem e um nome novo é aceito |
+
 - [ ] **2. Escrever `LoginLimitTest`:**
 
 | Teste | Confere |
@@ -191,6 +206,7 @@ returning 'https://papagaio.onrender.com/acesso/' || (select value from token) a
 | `unknownUserIsBlockedToo` | mesmo comportamento, para não revelar quem existe |
 | `otherMembersAndOpenSessionsAreNotAffected` | outro membro entra, e a sessão já aberta de quem foi bloqueado continua com 200 |
 | `successClearsTheCount` | quatro erros, um acerto e mais quatro erros não bloqueiam |
+| `emptyPasswordCountsToo` | cinco senhas vazias e, na sexta tentativa, 429 |
 | `databaseFailureDoesNotCount` | cinco 503 seguidos não bloqueiam |
 | `simultaneousAttemptsRespectTheLimit` | de vinte tentativas ao mesmo tempo, no máximo cinco recebem 401 |
 | `newPasswordUnblocks` | depois de usar um link de nova senha, o login dá 204 |
@@ -199,7 +215,22 @@ returning 'https://papagaio.onrender.com/acesso/' || (select value from token) a
 - [ ] **4. Em `IntegrationTest`**, limpar a contagem do usuário `arthur` antes de cada teste, porque a aplicação é compartilhada entre eles.
 - [ ] **5. Rodar** `./mvnw test`. Esperado: todos passam. Commit: `Limite de tentativas de login`.
 
-**Por que em memória:** guardar no banco faria um ataque manter o Neon acordado até esgotar o mês. Como só existe um servidor, a memória basta. Um reinício zera a contagem, o que é aceitável.
+**Como a contagem funciona.** A tabela guarda cada nome tentado, quantas vezes e quando começou. Um nome só sai dela por um login certo, por uma senha nova ou quando completa 15 minutos.
+
+**Dá para contornar usando muitos nomes?** Não. A tabela guarda até 10.000 nomes e, cheia, recusa os novos em vez de esquecer os antigos. Se os antigos saíssem, bastaria encher a tabela para liberar o alvo. Com 0,1 CPU, o servidor recusa 24 senhas vazias por segundo, então 1.000 nomes passariam em 42 segundos. Em uma simulação de uma hora com esse ritmo:
+
+| Quando a tabela enche | Palpites no mesmo usuário em uma hora |
+|---|---|
+| O nome mais antigo sai, com 1.000 nomes | 435 |
+| Nomes novos são recusados, com 10.000 nomes | 15 |
+
+**O que ainda pode acontecer:**
+
+- **Tabela cheia.** Durante um ataque assim, quem não está conectado pode ter que esperar até 15 minutos para entrar, mesmo com um link novo. Quem está conectado não percebe. São 10.000 nomes, e não 1.000, para isso ser dez vezes mais trabalhoso. A tabela cheia ocupa menos de 1 MB.
+- **Reinício.** A contagem fica só na memória e zera quando o servidor reinicia: ao publicar uma versão, quando o Render decide reiniciar e quando o site acorda. Quem ataca não ganha nada esperando o site dormir, porque isso leva os mesmos 15 minutos sem nenhum acesso.
+- **Muito tempo.** O limite permite no máximo 480 palpites por dia em cada usuário. É muito pouco para adivinhar uma senha de 12 caracteres que não seja óbvia.
+
+**Por que não no banco:** um ataque manteria o Neon acordado até esgotar o mês. Como só existe um servidor, a memória basta.
 
 **Por que não por endereço de rede:** esse endereço chega em um cabeçalho que quem ataca pode conseguir forjar, e os amigos podem estar na mesma rede.
 
@@ -213,10 +244,12 @@ returning 'https://papagaio.onrender.com/acesso/' || (select value from token) a
   - Antes do botão, os dois avisos: "**Votos secretos** não aparecem para ninguém no site, mas quem administra o banco de dados conseguiria ver." e "**O que você apagar** some do site na hora, mas continua nos backups por até 30 dias, ou mais nas cópias mensais."
   - Nova senha: "Oi, Ana. Seu usuário é **ana**.", o campo "Crie uma senha nova" e o botão "Salvar e entrar".
   - Link inválido: "Este link não vale mais. Peça outro a quem te enviou."
+  - A regra da senha, abaixo do campo: "De 12 a 72 caracteres. Uma frase curta funciona bem."
   - Usuário repetido: "Esse usuário já existe. Escolha outro."
+  - Dados recusados: "Confira as regras do usuário e da senha." Pode acontecer com menos de 72 caracteres, porque cada letra com acento ocupa dois bytes.
   - Depois do 204, a própria página faz o login com o que a pessoa digitou e abre o Início.
 - [ ] **3. `PeoplePage`**, em `/pessoas`: os nomes, um por linha. Eles viram links quando existirem perfis. Só para o administrador:
-  - O campo "Nome" com o botão "Convidar". O resultado mostra "Enviar", "Copiar link" e "Vale por 7 dias e uma vez só. Este link não aparece de novo."
+  - O campo "Nome" com o botão "Convidar". O link é montado com `window.location.origin`. O resultado mostra "Enviar", "Copiar link" e "Vale por 7 dias e uma vez só. Este link não aparece de novo."
   - "Convites abertos", com a validade e "Cancelar". Sem convites, o bloco não aparece.
   - Em cada pessoa, "Opções", com "Novo link de senha" e "Remover do grupo". Remover pede confirmação: "Remover Ana do grupo? Ana perde o acesso na hora. O que já publicou continua no site."
   - "Enviar" abre o compartilhamento do celular, onde está o WhatsApp. Se o navegador não tiver esse recurso, só "Copiar link" aparece.
@@ -230,24 +263,28 @@ returning 'https://papagaio.onrender.com/acesso/' || (select value from token) a
 
 Fica pronta e testada antes de a etapa 2 ser publicada. Os passos marcados com **você** dependem das suas contas ou da sua chave.
 
+O caminho já foi ensaiado em 23/12/2026 com dados inventados, no PostgreSQL 18.7: copiar, criptografar, restaurar em um banco vazio, abrir o site nele e entrar com a senha de antes.
+
 - [ ] **1. Escrever `backup.yml`**, com estas escolhas:
 
 | Escolha | Motivo |
 |---|---|
 | Todo dia às 5h17, no horário de Brasília, e também por botão | O GitHub atrasa ou descarta tarefas marcadas para a hora cheia |
-| `pg_dump` da imagem `postgres:18-alpine` | A versão precisa ser igual à do Neon |
+| `pg_dump` da imagem `postgres:18-alpine` | O banco local e os testes já usam o PostgreSQL 18, e a versão do Neon é confirmada no passo 4. Um cliente 17 é recusado por um servidor 18, então uma diferença faz o backup falhar com aviso, e não gerar um arquivo ruim |
+| `age` instalado na mesma imagem | A versão que vem no Ubuntu do GitHub é antiga e não aceita as chaves atuais |
 | Sem os dados de `spring_session` | Sessões não são conteúdo. Depois de restaurar, todos só entram de novo |
 | Criptografia com a chave **pública** | O GitHub consegue criptografar, mas não abrir |
 | `shell: bash` | Faz uma cópia que falhou no meio parar tudo, em vez de ser guardada pela metade |
 | Arquivo guardado por 30 dias, apagado pelo GitHub | É o prazo aprovado, sem limpeza para manter |
 
-- [ ] **2. Escrever `restaurar.ps1`.** Recebe o arquivo e a chave, abre a criptografia, restaura em um banco vazio do Docker e mostra quantos membros existem. Só precisa do Docker.
-- [ ] **3. Ensaiar com dados de teste:** copiar um banco com três membros, criptografar, restaurar em outro vazio, abrir o site nele e entrar com a senha de antes. Conferir também que uma senha errada do banco faz o backup falhar sem deixar arquivo.
-- [ ] **4. Você:** criar no GitHub o repositório `papagaio-backup`, **privado**.
-- [ ] **5. Você:** gerar a chave com o comando do README, em um terminal seu. Guarde a parte secreta em dois lugares fora do GitHub e **não a cole na conversa**. Sem ela, nenhum backup abre. Só a parte pública, que começa com `age1`, vai para o `backup.yml`.
-- [ ] **6. Você:** cadastrar os dados da conexão direta do Neon como segredos do repositório: `PGHOST`, `PGDATABASE`, `PGUSER` e `PGPASSWORD`. Conferir também, nas notificações da sua conta, que o e-mail de falha do Actions está ligado.
-- [ ] **7. Você:** rodar o backup pelo botão, baixar o arquivo e executar `restaurar.ps1`. Depois, abrir o site no banco restaurado e entrar com a sua senha. **A etapa 3 não começa sem isso.**
-- [ ] **8. Conferir** no dia seguinte que o backup rodou sozinho.
+- [ ] **2. Escrever `restaurar.ps1`.** Recebe o arquivo e a chave, abre a criptografia, restaura em um banco vazio do Docker e mostra quantos membros existem. Usa a mesma imagem do backup, e só precisa do Docker.
+- [ ] **3. Ensaiar os dois arquivos com dados de teste:** copiar um banco com três membros, criptografar, restaurar em outro vazio, abrir o site nele e entrar com a senha de antes. Conferir também que uma senha errada do banco faz o backup falhar sem deixar arquivo.
+- [ ] **4. Você:** confirmar a versão real do banco. Em Logs, no Render, procure `PostgreSQL`: a linha que começa com `Database:` termina com a versão. Se não for 18, a imagem do backup muda para a mesma versão, e o ensaio se repete.
+- [ ] **5. Você:** criar no GitHub o repositório `papagaio-backup`, **privado**.
+- [ ] **6. Você:** gerar a chave com o comando do README, em um terminal seu. Guarde a parte secreta em dois lugares fora do GitHub e **não a cole na conversa**. Sem ela, nenhum backup abre. Só a parte pública, que começa com `age1`, vai para o repositório, no arquivo `chave-publica.txt`.
+- [ ] **7. Você:** cadastrar os dados da conexão direta do Neon como segredos do repositório: `PGHOST`, `PGDATABASE`, `PGUSER` e `PGPASSWORD`. Conferir também, nas notificações da sua conta, que o e-mail de falha do Actions está ligado.
+- [ ] **8. Você:** rodar o backup pelo botão, baixar o arquivo e executar `restaurar.ps1`. Depois, abrir o site no banco restaurado e entrar com a sua senha. **A etapa 3 não começa sem isso.**
+- [ ] **9. Conferir** no dia seguinte que o backup rodou sozinho.
 
 O README do repositório também explica a recuperação de verdade: restaurar em um banco novo do Neon e trocar as variáveis `SPRING_DATASOURCE_*` no Render.
 
@@ -256,7 +293,7 @@ O README do repositório também explica a recuperação de verdade: restaurar e
 ### Tarefa 6: Publicar e validar
 
 - [ ] **1. Revisar** o código da branch para simplificar e fazer uma revisão de segurança das mudanças, porque a etapa mexe em login, senhas e permissões. Corrigir o que for importante antes de publicar.
-- [ ] **2. Atualizar** o `README.md`, com a recuperação do administrador e o repositório de backup, e tirar de "Em aberto", na arquitetura, o nome e o tempo de inicialização, já resolvidos.
+- [ ] **2. Atualizar** o `README.md`, com o endereço do site, a recuperação do administrador e o repositório de backup, e tirar de "Em aberto", na arquitetura, o nome e o tempo de inicialização, já resolvidos.
 - [ ] **3. Medir a imagem** com 0,1 CPU e 512 MB, como na etapa 1. O pico de memória fica abaixo de 300 MB, e o início, abaixo de 90 segundos.
 - [ ] **4. Você:** com um backup recente guardado, apontar o serviço do Render para a branch `etapa-2-membros`, em Settings.
 - [ ] **5. Você:** pelo celular, convidar uma pessoa pelo WhatsApp e ver o nome dela em Pessoas. Gerar um link de nova senha para ela. Executar a recuperação do administrador uma vez, para não descobrir um problema no dia em que precisar.
