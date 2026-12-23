@@ -326,8 +326,8 @@ O caminho já foi ensaiado em 23/12/2026 com dados inventados, no PostgreSQL 18.
 
 - [x] **2. Escrever `restaurar.ps1`.** Recebe o arquivo e a chave, abre a criptografia, restaura em um banco vazio do Docker e mostra quantos membros existem. Usa a mesma imagem do backup, e só precisa do Docker.
 - [x] **3. Ensaiar os dois arquivos com dados de teste:** copiar um banco com três membros, criptografar, restaurar em outro vazio, abrir o site nele e entrar com a senha de antes. Conferir também que uma senha errada do banco faz o backup falhar sem deixar arquivo.
-- [ ] **4. Você:** confirmar a versão real do banco. Em Logs, no Render, procure `PostgreSQL`: a linha que começa com `Database:` termina com a versão. Se não for 18, a imagem do backup muda para a mesma versão, e o ensaio se repete.
-- [ ] **5. Você:** criar no GitHub o repositório `papagaio-backup`, **privado**.
+- [x] **4. Você:** confirmar a versão real do banco. Em Logs, no Render, procure `PostgreSQL`: a linha que começa com `Database:` termina com a versão. Se não for 18, a imagem do backup muda para a mesma versão, e o ensaio se repete. Conferido em 23/12/2026: PostgreSQL 18.7.
+- [x] **5. Você:** criar no GitHub o repositório `papagaio-backup`, **privado**.
 - [ ] **6. Você:** gerar a chave com o comando do README, em um terminal seu. Guarde a parte secreta em dois lugares fora do GitHub e **não a cole na conversa**. Sem ela, nenhum backup abre. Só a parte pública, que começa com `age1`, vai para o repositório, no arquivo `chave-publica.txt`.
 - [ ] **7. Você:** cadastrar os dados da conexão direta do Neon como segredos do repositório: `PGHOST`, `PGDATABASE`, `PGUSER` e `PGPASSWORD`. Conferir também, nas notificações da sua conta, que o e-mail de falha do Actions está ligado.
 - [ ] **8. Você:** rodar o backup pelo botão, baixar o arquivo e executar `restaurar.ps1`. Depois, abrir o site no banco restaurado e entrar com a sua senha. **A etapa 3 não começa sem isso.**
@@ -354,7 +354,7 @@ O README do repositório também explica a recuperação de verdade: restaurar e
 
   Se o cabeçalho não chegar, vier igual para as duas redes ou puder ser escolhido pelo cliente, a etapa para aqui até existir outra solução.
 
-  Conferido em 23/12/2026: o cabeçalho chega, cada rede recebe o seu endereço, e nenhum pedido forjado mudou o valor. Falta só apagar o serviço.
+  Conferido em 23/12/2026: o cabeçalho chega, cada rede recebe o seu endereço, e nenhum pedido forjado mudou o valor. O serviço foi apagado.
 - [x] **5. Enviar a branch** ao GitHub, depois de juntar os documentos da etapa 1 na `main`. Isso não publica nada, porque o Render acompanha a `main`.
 - [ ] **6. Você:** perguntar ao suporte do Render se um Web Service público pode ser acessado sem passar pela Cloudflare, e se o `CF-Connecting-IP` é sobrescrito em todas as entradas. Não impede o envio, mas o limite por endereço só é definitivo com a resposta.
 - [ ] **7. Você:** com o repositório de backup revisado e um backup recente guardado e restaurado, apontar o serviço do Render para a branch `etapa-2-membros`, em Settings.
