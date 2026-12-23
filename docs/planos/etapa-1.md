@@ -231,15 +231,15 @@ CMD ["sh", "-c", "exec java $JAVA_OPTS -XX:AOTCache=app.aot -jar papagaio.jar"]
 
 Os passos marcados com **você** dependem das suas contas.
 
-- [ ] **1. Você:** decidir o nome e o endereço. Sem isso, o serviço no Render não é criado.
-- [ ] **2. Você:** criar o repositório privado do Papagaio no GitHub e me passar o endereço. Eu envio o código.
+- [x] **1. Você:** decidir o nome. É Papagaio, e o endereço será `papagaio.onrender.com`, se estiver livre. Senão, escolher outro antes de criar o serviço.
+- [x] **2. Você:** criar o repositório no GitHub, público por escolha sua. O código é enviado em seguida.
 - [ ] **3. Você:** criar o projeto no Neon, plano Free, região Virgínia, e copiar os dados da conexão direta, sem pooler. O formato de cada variável está no [README](../../README.md#publicar).
-- [ ] **4. Você:** criar o serviço no Render com o nome decidido, plano Free, região Virgínia, com Docker, Health Check Path `/saude` e as cinco variáveis do `.env.example`.
+- [ ] **4. Você:** criar o serviço no Render com o nome decidido, na branch `etapa-1-base`, plano Free, região Virgínia, com Docker, Health Check Path `/saude` e as cinco variáveis do `.env.example`.
 - [ ] **5. Conferir** no endereço publicado: entrar, reiniciar o serviço pelo painel e continuar conectado. **Você** procura a sua senha no registro do Render e confirma que ela não aparece.
 - [ ] **6. Medir** a inicialização em três reinícios, pelo registro do Render, e a espera total depois de 15 minutos sem uso.
 - [ ] **7. Conferir** no painel do Neon que o banco dorme com o site parado.
 - [ ] **8. Registrar** os números em [arquitetura.md](../arquitetura.md). Se a mediana da inicialização passar de 90 segundos, investigar e otimizar o Spring Boot. Trocar de tecnologia exige diagnóstico e aprovação explícita do Arthur.
-- [ ] **9. Você:** apagar `ADMIN_PASSWORD` do Render, usar no seu celular e validar a etapa.
+- [ ] **9. Você:** apagar `ADMIN_PASSWORD` do Render, usar no seu celular e validar a etapa. Só então ela entra na `main`, e o Render passa a apontar para lá.
 
 ## Fora desta etapa
 
