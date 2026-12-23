@@ -13,6 +13,7 @@ import org.springframework.core.serializer.support.SerializationFailedException;
 import org.springframework.core.serializer.support.SerializingConverter;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationServiceException;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.CsrfConfigurer;
 import org.springframework.security.config.annotation.web.configurers.RequestCacheConfigurer;
@@ -34,10 +35,12 @@ import org.springframework.session.web.http.DefaultCookieSerializer;
 @Configuration
 class SecurityConfig {
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, MemberRepository members) {
         return http
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers("/api/csrf", "/api/login", "/api/access-links/*").permitAll()
+                        .requestMatchers("/api/admin/**").access((authentication, request) ->
+                                new AuthorizationDecision(members.isAdmin(authentication.get().getName())))
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())
                 .formLogin(login -> login

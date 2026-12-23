@@ -36,7 +36,7 @@ class AccessLinkTest extends IntegrationTest {
 
     @BeforeEach
     void createAdmin() {
-        insertMember("arthur", PASSWORD_HASH);
+        insertAdmin("arthur");
     }
 
     @Test
@@ -161,7 +161,7 @@ class AccessLinkTest extends IntegrationTest {
 
     @Test
     void newPasswordChangesOnlyThePassword() throws Exception {
-        insertMember("bia", PASSWORD_HASH);
+        insertMember("bia");
         Cookie bia = login("bia", PASSWORD).getCookie("session");
         String token = newPassword("arthur");
         assertThat(check(token).getContentAsString()).isEqualTo("{\"name\":\"arthur\",\"username\":\"arthur\"}");
@@ -171,7 +171,7 @@ class AccessLinkTest extends IntegrationTest {
         assertThat(jdbc.sql("select username, display_name, admin from members order by username").query().listOfRows())
                 .containsExactly(
                         Map.of("username", "arthur", "display_name", "arthur", "admin", true),
-                        Map.of("username", "bia", "display_name", "bia", "admin", true));
+                        Map.of("username", "bia", "display_name", "bia", "admin", false));
         assertThat(me(bia).getStatus()).isEqualTo(200);
         assertThat(login("bia", PASSWORD).getStatus()).isEqualTo(204);
     }

@@ -20,9 +20,9 @@ class DatabaseTest extends IntegrationTest {
 
     @Test
     void usernameIsUniqueIgnoringCase() {
-        insertMember("ana", "hash");
+        insertMember("ana");
 
-        assertThatThrownBy(() -> insertMember("ANA", "hash")).isInstanceOf(DuplicateKeyException.class);
+        assertThatThrownBy(() -> insertMember("ANA")).isInstanceOf(DuplicateKeyException.class);
     }
 
     /** Em produção a inicialização é sob demanda, e a migração não pode ficar para o primeiro acesso. */

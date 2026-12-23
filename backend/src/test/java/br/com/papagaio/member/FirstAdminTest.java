@@ -47,13 +47,13 @@ class FirstAdminTest extends IntegrationTest {
 
     @Test
     void ignoresTheVariablesWhenSomeoneExists() {
-        insertMember("ana", "hash-da-ana");
+        insertMember("ana");
 
         firstAdmin("ana", PASSWORD).run(null);
         firstAdmin("arthur", "curta").run(null);
 
         assertThat(jdbc.sql("select password_hash from members").query(String.class).list())
-                .containsExactly("hash-da-ana");
+                .containsExactly(PASSWORD_HASH);
     }
 
     @Test

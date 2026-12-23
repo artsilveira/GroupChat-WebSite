@@ -20,7 +20,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 class LoginTest extends IntegrationTest {
     @BeforeEach
     void createMember() {
-        insertMember("arthur", PASSWORD_HASH);
+        insertAdmin("arthur");
     }
 
     @Test

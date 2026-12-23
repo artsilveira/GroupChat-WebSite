@@ -1,5 +1,6 @@
 package br.com.papagaio.member;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -7,6 +8,9 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public class MemberRepository {
+    /** O que os outros membros veem de alguém. */
+    record Person(UUID id, String displayName, boolean admin) {}
+
     private final JdbcClient jdbc;
 
     MemberRepository(JdbcClient jdbc) {
@@ -15,13 +19,31 @@ public class MemberRepository {
 
     /** Ignora maiúsculas e espaços nas pontas, porque o teclado do celular costuma acrescentar os dois. */
     public Optional<Member> findByUsername(String username) {
-        return jdbc.sql("select * from members where lower(username) = lower(:username)")
+        return jdbc.sql("select * from members where lower(username) = lower(:username) and left_at is null")
                 .param("username", username.strip())
                 .query(Member.class).optional();
     }
 
     Optional<Member> findById(UUID id) {
-        return jdbc.sql("select * from members where id = :id").param("id", id).query(Member.class).optional();
+        return jdbc.sql("select * from members where id = :id and left_at is null")
+                .param("id", id)
+                .query(Member.class).optional();
+    }
+
+    /** Em ordem alfabética, sem separar acentos e maiúsculas no fim da lista. */
+    List<Person> findPeople() {
+        return jdbc.sql("""
+                select id, display_name, admin from members
+                where left_at is null order by display_name collate "pt-x-icu"
+                """)
+                .query(Person.class).list();
+    }
+
+    /** Recebe o nome da autenticação, que é o id do membro, ou outro texto para quem não entrou. */
+    public boolean isAdmin(String id) {
+        return jdbc.sql("select exists (select from members where id::text = :id and admin and left_at is null)")
+                .param("id", id)
+                .query(Boolean.class).single();
     }
 
     boolean isEmpty() {
@@ -54,6 +76,11 @@ public class MemberRepository {
                 .param("passwordHash", passwordHash)
                 .param("id", id)
                 .update();
+    }
+
+    /** A linha fica, porque o que a pessoa publicou continua no site com o nome dela. */
+    void leave(UUID id) {
+        jdbc.sql("update members set left_at = now() where id = :id and left_at is null").param("id", id).update();
     }
 
     /** Desconecta a pessoa de todos os aparelhos. O Spring Session guarda o id do membro em principal_name. */

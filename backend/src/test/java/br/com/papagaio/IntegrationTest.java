@@ -41,11 +41,20 @@ public abstract class IntegrationTest {
         jdbc.sql("truncate members, spring_session cascade").update();
     }
 
-    protected UUID insertMember(String username, String passwordHash) {
+    protected UUID insertAdmin(String username) {
+        return insertMember(username, true);
+    }
+
+    protected UUID insertMember(String username) {
+        return insertMember(username, false);
+    }
+
+    /** O nome exibido é igual ao usuário, e a senha é {@link #PASSWORD}. */
+    private UUID insertMember(String username, boolean admin) {
         return jdbc.sql("""
                 insert into members (group_id, username, display_name, password_hash, admin)
-                select id, :username, :username, :hash, true from groups returning id""")
-                .param("username", username).param("hash", passwordHash)
+                select id, :username, :username, :hash, :admin from groups returning id""")
+                .param("username", username).param("hash", PASSWORD_HASH).param("admin", admin)
                 .query(UUID.class).single();
     }
 

@@ -1,5 +1,7 @@
 package br.com.papagaio.member;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -9,6 +11,8 @@ import org.springframework.stereotype.Repository;
 class AccessLinkRepository {
     /** O que a página de acesso mostra. Em um convite ainda não há usuário. */
     record Recipient(String name, String username) {}
+
+    record Invite(UUID id, String name, Instant expiresAt) {}
 
     private final JdbcClient jdbc;
 
@@ -24,6 +28,23 @@ class AccessLinkRepository {
                 .param("name", name)
                 .param("tokenHash", tokenHash)
                 .update();
+    }
+
+    /** Inclui os vencidos, para o administrador saber quem não entrou. */
+    List<Invite> findInvites() {
+        return jdbc.sql("""
+                select id, invited_name as name, expires_at from access_links
+                where member_id is null order by invited_name collate "pt-x-icu"
+                """)
+                .query(Invite.class).list();
+    }
+
+    void deleteInvite(UUID id) {
+        jdbc.sql("delete from access_links where id = :id and member_id is null").param("id", id).update();
+    }
+
+    void deleteNewPasswordLink(UUID memberId) {
+        jdbc.sql("delete from access_links where member_id = :memberId").param("memberId", memberId).update();
     }
 
     /** Cada membro tem no máximo um link: o novo cancela o anterior. */

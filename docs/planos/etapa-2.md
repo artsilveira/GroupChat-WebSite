@@ -188,7 +188,7 @@ returning '/acesso#' || (select value from token) as final_do_link;
 | `POST /api/admin/members/{id}/new-password` | 200 com `{"token": "..."}` |
 | `DELETE /api/admin/members/{id}` | 204; 409 se for a própria conta |
 
-- [ ] **1. Escrever `PeopleTest`:**
+- [x] **1. Escrever `PeopleTest`:**
 
 | Teste | Confere |
 |---|---|
@@ -200,8 +200,8 @@ returning '/acesso#' || (select value from token) as final_do_link;
 | `cancelledInviteStopsWorking` | o link dá 404 |
 | `newLinksAreNeverStored` | as duas rotas que devolvem um código respondem com `no-store` |
 
-- [ ] **2. Rodar e ver falhar.** Depois, implementar. `findByUsername` e `findById` passam a ignorar quem tem `left_at`. Remover grava `left_at` e apaga as sessões e o link da pessoa, em uma transação.
-- [ ] **3. Rodar** `./mvnw test`. Esperado: todos passam. Commit: `Pessoas e rotas do administrador`.
+- [x] **2. Rodar e ver falhar.** Depois, implementar. `findByUsername` e `findById` passam a ignorar quem tem `left_at`. Remover grava `left_at` e apaga as sessões e o link da pessoa, em uma transação.
+- [x] **3. Rodar** `./mvnw test`. Esperado: todos passam. Commit: `Pessoas e rotas do administrador`.
 
 ### Tarefa 3: Limite de tentativas
 
