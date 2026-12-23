@@ -223,7 +223,7 @@ RUN SPRING_DATASOURCE_URL=jdbc:postgresql://localhost/sem-banco \
 CMD ["sh", "-c", "exec java $JAVA_OPTS -XX:AOTCache=app.aot -jar papagaio.jar"]
 ```
 
-- [x] **4. Garantir a migração.** O teste `lazyStartStillMigrates` confere que a inicialização sob demanda não adia o Flyway. Não foi preciso código extra: a criação da primeira conta roda em toda inicialização e só acontece depois da migração.
+- [x] **4. Garantir a migração.** `PapagaioApplication` declara `LazyInitializationExcludeFilter.forBeanTypes(FlywayMigrationInitializer.class)`, para a migração acontecer antes de a porta abrir. Sem isso, o Render publica uma versão que não alcança o banco. Os testes são `lazyStartStillMigrates` e `portStaysClosedWithoutTheDatabase`.
 - [x] **5. Rodar a imagem** com `--cpus 0.1 --memory 512m` e um banco vazio. Esperado: a migração é aplicada, o administrador é criado, o login funciona, `/saude` responde em até 40 segundos e o pico de memória fica abaixo de 300 MB. Sem as variáveis `ADMIN_*`, a migração também é aplicada. Depois de 2 minutos sem uso, `pg_stat_activity` não mostra conexões do site.
 - [x] **6. Escrever o `README.md`:** como rodar, testar e publicar. Commit: `Imagem única com site e API`.
 
