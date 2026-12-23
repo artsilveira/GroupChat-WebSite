@@ -357,10 +357,13 @@ O README do repositório também explica a recuperação de verdade: restaurar e
   Conferido em 23/12/2026: o cabeçalho chega, cada rede recebe o seu endereço, e nenhum pedido forjado mudou o valor. O serviço foi apagado.
 - [x] **5. Enviar a branch** ao GitHub, depois de juntar os documentos da etapa 1 na `main`. Isso não publica nada, porque o Render acompanha a `main`.
 - [ ] **6. Você:** perguntar ao suporte do Render se um Web Service público pode ser acessado sem passar pela Cloudflare, e se o `CF-Connecting-IP` é sobrescrito em todas as entradas. Não impede o envio, mas o limite por endereço só é definitivo com a resposta.
-- [ ] **7. Você:** com o repositório de backup revisado e um backup recente guardado e restaurado, apontar o serviço do Render para a branch `etapa-2-membros`, em Settings. Antes, em `SPRING_DATASOURCE_URL`, trocar `sslmode=require` por `sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory`, para o site conferir o certificado do Neon. Testado: com `require`, ele aceita um servidor falso.
-- [ ] **8. Conferir o limite no site de verdade.** Dez erros pelo computador, com cabeçalhos forjados e diferentes, e o próximo dá 429. Ao mesmo tempo, você entra pelo 4G. Nos Logs do Render, o aviso sobre o `CF-Connecting-IP` não aparece.
-- [ ] **9. Você:** pelo celular, convidar uma pessoa pelo WhatsApp e ver o nome dela em Pessoas. De preferência, com o site dormindo quando ela abrir o link. Gerar um link de nova senha para ela. Executar a recuperação do administrador uma vez, para não descobrir um problema no dia em que precisar.
-- [ ] **10. Você:** validar a etapa. Só então a branch entra na `main`, e o Render volta a apontar para ela.
+- [ ] **7. Você:** com um backup recente guardado e restaurado, mudar só a conexão com o banco, sem trocar a branch. Em `SPRING_DATASOURCE_URL`, trocar `sslmode=require` por `sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory`. O site passa a exigir um certificado de uma autoridade conhecida e emitido para o endereço do banco. Testado: com `require`, ele aceita um servidor falso.
+- [ ] **8. Você:** com o site funcionando, apontar o serviço do Render para a branch `etapa-2-membros`, em Settings. A partir daí, cada envio para a branch publica o site.
+
+  **Para voltar:** apontar para a `main` de novo e, se o problema for a conexão, devolver `sslmode=require`. Não é preciso mexer no banco. Ensaiado: a `main` abre depois da V2 e da V3, e todos só entram de novo. Mas ela não conhece remoções, e quem foi removido voltaria a entrar. Por isso, ninguém é removido de verdade durante os testes.
+- [ ] **9. Conferir o limite no site de verdade.** Dez erros pelo computador, com cabeçalhos forjados e diferentes, e o próximo dá 429. Ao mesmo tempo, você entra pelo 4G. Nos Logs do Render, o aviso sobre o `CF-Connecting-IP` não aparece.
+- [ ] **10. Você:** pelo celular, convidar uma pessoa pelo WhatsApp e ver o nome dela em Pessoas. De preferência, com o site dormindo quando ela abrir o link. Gerar um link de nova senha para ela. Executar a recuperação do administrador uma vez, para não descobrir um problema no dia em que precisar.
+- [ ] **11. Você:** validar a etapa. Só então a branch entra na `main`, e o Render volta a apontar para ela.
 
 ## Fora desta etapa
 
