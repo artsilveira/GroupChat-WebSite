@@ -167,8 +167,6 @@ A única preparação para crescer é a que a concepção já pede: todo conteú
 
 ## 11. Em aberto
 
-- Tempo de inicialização no Render, a medir na primeira publicação.
-- Nome do produto, que define o endereço.
 - Estante digitada ou vinda de um catálogo.
 
 ## Fontes

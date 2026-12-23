@@ -46,9 +46,25 @@ Na pasta `frontend`, `npm run build` confere os tipos e `npm run format` arruma 
 
 ## Publicar
 
+O site fica em <https://papagaio.onrender.com>. Este é o único lugar onde o endereço está escrito: nenhum código depende dele.
+
 O Render constrói o `Dockerfile` a cada envio para a branch principal. O endereço de conferência é `/saude`. As variáveis do `.env.example` são definidas no painel do Render, com os dados da conexão direta do Neon, sem o pooler:
 
 - `SPRING_DATASOURCE_URL`: `jdbc:postgresql://HOST/BANCO?sslmode=require`. **Não cole o endereço pronto do Neon**, porque ele traz a senha, que apareceria nos registros.
 - `SPRING_DATASOURCE_USERNAME` e `SPRING_DATASOURCE_PASSWORD`: usuário e senha, separados.
+
+## Se você perder a senha de administrador
+
+1. No Neon, abra o SQL Editor no banco do site e execute [docs/recuperar-administrador.sql](docs/recuperar-administrador.sql).
+2. O resultado começa com `/acesso#`. Coloque depois do endereço do site e abra em até uma hora.
+3. Crie a senha nova. Todos os aparelhos que estavam na sua conta são desconectados.
+
+Quem tem esse resultado entra como administrador, então não o envie a ninguém.
+
+## Backup
+
+O banco é copiado toda noite pelo repositório privado `papagaio-backup`. O README dele explica como conferir uma restauração e como recuperar o site.
+
+## Hospedagem
 
 As escolhas de hospedagem e os limites dos planos grátis estão em [docs/arquitetura.md](docs/arquitetura.md).

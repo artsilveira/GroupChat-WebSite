@@ -292,7 +292,7 @@ Fica pronta e testada antes de a etapa 2 ser publicada. Os passos marcados com *
 
 O caminho já foi ensaiado em 23/12/2026 com dados inventados, no PostgreSQL 18.7: copiar, criptografar, restaurar em um banco vazio, abrir o site nele e entrar com a senha de antes.
 
-- [ ] **1. Escrever `backup.yml`**, com estas escolhas:
+- [x] **1. Escrever `backup.yml`**, com estas escolhas:
 
 | Escolha | Motivo |
 |---|---|
@@ -301,11 +301,11 @@ O caminho já foi ensaiado em 23/12/2026 com dados inventados, no PostgreSQL 18.
 | `age` instalado na mesma imagem | A versão que vem no Ubuntu do GitHub é antiga e não aceita as chaves atuais |
 | Sem os dados de `spring_session` | Sessões não são conteúdo. Depois de restaurar, todos só entram de novo |
 | Criptografia com a chave **pública** | O GitHub consegue criptografar, mas não abrir |
-| `shell: bash` | Faz uma cópia que falhou no meio parar tudo, em vez de ser guardada pela metade |
+| `pipefail` | Faz uma cópia que falhou no meio parar tudo, em vez de ser guardada pela metade |
 | Arquivo guardado por 30 dias, apagado pelo GitHub | É o prazo aprovado, sem limpeza para manter |
 
-- [ ] **2. Escrever `restaurar.ps1`.** Recebe o arquivo e a chave, abre a criptografia, restaura em um banco vazio do Docker e mostra quantos membros existem. Usa a mesma imagem do backup, e só precisa do Docker.
-- [ ] **3. Ensaiar os dois arquivos com dados de teste:** copiar um banco com três membros, criptografar, restaurar em outro vazio, abrir o site nele e entrar com a senha de antes. Conferir também que uma senha errada do banco faz o backup falhar sem deixar arquivo.
+- [x] **2. Escrever `restaurar.ps1`.** Recebe o arquivo e a chave, abre a criptografia, restaura em um banco vazio do Docker e mostra quantos membros existem. Usa a mesma imagem do backup, e só precisa do Docker.
+- [x] **3. Ensaiar os dois arquivos com dados de teste:** copiar um banco com três membros, criptografar, restaurar em outro vazio, abrir o site nele e entrar com a senha de antes. Conferir também que uma senha errada do banco faz o backup falhar sem deixar arquivo.
 - [ ] **4. Você:** confirmar a versão real do banco. Em Logs, no Render, procure `PostgreSQL`: a linha que começa com `Database:` termina com a versão. Se não for 18, a imagem do backup muda para a mesma versão, e o ensaio se repete.
 - [ ] **5. Você:** criar no GitHub o repositório `papagaio-backup`, **privado**.
 - [ ] **6. Você:** gerar a chave com o comando do README, em um terminal seu. Guarde a parte secreta em dois lugares fora do GitHub e **não a cole na conversa**. Sem ela, nenhum backup abre. Só a parte pública, que começa com `age1`, vai para o repositório, no arquivo `chave-publica.txt`.
@@ -320,7 +320,7 @@ O README do repositório também explica a recuperação de verdade: restaurar e
 ### Tarefa 6: Publicar e validar
 
 - [ ] **1. Revisar** o código da branch para simplificar e fazer uma revisão de segurança das mudanças, porque a etapa mexe em login, senhas e permissões. Corrigir o que for importante antes de publicar.
-- [ ] **2. Atualizar** o `README.md`, com o endereço do site, a recuperação do administrador e o repositório de backup, e tirar de "Em aberto", na arquitetura, o nome e o tempo de inicialização, já resolvidos.
+- [x] **2. Atualizar** o `README.md`, com o endereço do site, a recuperação do administrador e o repositório de backup, e tirar de "Em aberto", na arquitetura, o nome e o tempo de inicialização, já resolvidos.
 - [ ] **3. Medir a imagem** com 0,1 CPU e 512 MB, como na etapa 1. O pico de memória fica abaixo de 300 MB, e o início, abaixo de 90 segundos.
 - [ ] **4. Você:** com um backup recente guardado, apontar o serviço do Render para a branch `etapa-2-membros`, em Settings.
 - [ ] **5. Você:** pelo celular, convidar uma pessoa pelo WhatsApp e ver o nome dela em Pessoas. De preferência, com o site dormindo quando ela abrir o link. Gerar um link de nova senha para ela. Executar a recuperação do administrador uma vez, para não descobrir um problema no dia em que precisar.
