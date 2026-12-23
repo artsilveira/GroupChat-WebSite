@@ -105,7 +105,7 @@ O Neon também guarda arquivos, com 5 GB grátis e sem cartão. Isso substitui o
 
 ## 7. Backup
 
-- **Banco:** cópia completa toda noite pelo GitHub Actions, em repositório privado, guardada por 30 dias. A cópia é criptografada antes de sair, e a chave fica só com você.
+- **Banco:** cópia completa toda noite pelo GitHub Actions, em repositório privado, guardada por 30 dias. O repositório do código é público, então o backup nunca fica nele. A cópia é criptografada antes de sair, e a chave fica só com você.
 - **Fotos:** uma vez por mês, uma cópia das fotos e do último backup vai para o seu computador. A restauração do Neon não recupera imagens, então essa cópia é a única.
 - **Restauração:** testada antes de o site guardar qualquer conteúdo do grupo.
 

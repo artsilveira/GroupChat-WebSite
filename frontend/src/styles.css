@@ -1,0 +1,44 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/schibsted-grotesk';
+@import '@fontsource-variable/newsreader';
+
+/* Cores e letras de docs/identidade.md. */
+@theme {
+  --font-sans: 'Schibsted Grotesk Variable', system-ui, sans-serif;
+  /* Só para a voz das pessoas: frases e depoimentos. */
+  --font-voice: 'Newsreader Variable', Georgia, serif;
+
+  --color-page: #f4f5f5;
+  --color-surface: #ffffff;
+  --color-ink: #1f272b;
+  --color-muted: #5b676c;
+  --color-line: #dce1e2;
+  --color-accent: #f0b849;
+  --color-on-accent: #2a1e05;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-page: #1d2327;
+    --color-surface: #283035;
+    --color-ink: #eceeed;
+    --color-muted: #a5b0b3;
+    --color-line: #39444a;
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
+
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}

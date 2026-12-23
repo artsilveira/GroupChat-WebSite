@@ -6,7 +6,7 @@ Status: aprovado · 23/12/2026
 
 **Arquitetura:** um serviço Spring Boot entrega a API em `/api` e o site em React, no mesmo endereço. Membros e sessões ficam no PostgreSQL. Tudo vai em uma imagem Docker.
 
-**Stack:** Java 25, Spring Boot 4.2.1, Spring Security, Spring Session JDBC, Flyway, PostgreSQL 17, React 19, React Router 8, TypeScript 7, Vite 8, Tailwind CSS 4.
+**Stack:** Java 25, Spring Boot 4.2.1, Spring Security, Spring Session JDBC, Flyway, PostgreSQL 18, React 19, React Router 8, TypeScript 7, Vite 8, Tailwind CSS 4.
 
 **Referências:** [concepcao.md](../concepcao.md), [arquitetura.md](../arquitetura.md), [identidade.md](../identidade.md)
 
@@ -81,11 +81,11 @@ Dockerfile, docker-compose.yml, .gitignore, .dockerignore, .env.example, README.
 - Tabela `groups (id uuid, name text)`, com um grupo chamado `Papagaio`.
 - Tabela `members (id uuid, group_id uuid, username text, display_name text, password_hash text, admin boolean, created_at timestamptz)`.
 - Tabelas do Spring Session, iguais ao `schema-postgresql.sql` da biblioteca.
-- Classe `IntegrationTest`: `@SpringBootTest`, `@AutoConfigureMockMvc` e `PostgreSQLContainer("postgres:17-alpine")` com `@ServiceConnection`.
+- Classe `IntegrationTest`: `@SpringBootTest`, `@AutoConfigureMockMvc` e `PostgreSQLContainer("postgres:18-alpine")` com `@ServiceConnection`.
 
-- [ ] **1. Iniciar o repositório** com `.gitignore` cobrindo `.env`, `target/`, `node_modules/` e `dist/`. Fazer o commit dos documentos atuais e criar a branch `etapa-1-base`.
-- [ ] **2. Criar o backend** com o Maven Wrapper e os starters `webmvc`, `security`, `jdbc`, `session-jdbc` e `flyway`, mais `flyway-database-postgresql` e `postgresql`. Para testes: `webmvc-test`, `security-test`, `spring-boot-testcontainers` e `testcontainers-postgresql`.
-- [ ] **3. Escrever os testes** em `DatabaseTest` e `PagesTest`:
+- [x] **1. Iniciar o repositório** com `.gitignore` cobrindo `.env`, `target/`, `node_modules/` e `dist/`. Fazer o commit dos documentos atuais e criar a branch `etapa-1-base`.
+- [x] **2. Criar o backend** com o Maven Wrapper e os starters `webmvc`, `security`, `jdbc`, `session-jdbc` e `flyway`, mais `flyway-database-postgresql` e `postgresql`. Para testes: `webmvc-test`, `security-test`, `spring-boot-testcontainers` e `testcontainers-postgresql`.
+- [x] **3. Escrever os testes** em `DatabaseTest` e `PagesTest`:
 
 ```java
 @Test void migrationCreatesTheGroup() {
@@ -102,9 +102,9 @@ Dockerfile, docker-compose.yml, .gitignore, .dockerignore, .env.example, README.
 }
 ```
 
-- [ ] **4. Rodar** `./mvnw test` em `backend/`. Esperado: falha, porque ainda não há migração nem rota.
-- [ ] **5. Escrever a migração**, com índice único em `lower(username)`, e `PageController.health()`. Liberar `/saude` em `SecurityConfig`.
-- [ ] **6. Configurar** `application.properties`:
+- [x] **4. Rodar** `./mvnw test` em `backend/`. Esperado: falha, porque ainda não há migração nem rota.
+- [x] **5. Escrever a migração**, com índice único em `lower(username)`, e `PageController.health()`. Liberar `/saude` em `SecurityConfig`.
+- [x] **6. Configurar** `application.properties`:
 
 ```properties
 server.port=${PORT:8080}
@@ -118,8 +118,8 @@ spring.session.jdbc.initialize-schema=never
 spring.session.jdbc.cleanup-cron=0 0 8 * * *
 ```
 
-- [ ] **7. Criar** o `docker-compose.yml` com o PostgreSQL local, e o `.env.example` com `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `ADMIN_USERNAME` e `ADMIN_PASSWORD`.
-- [ ] **8. Rodar** `./mvnw test`. Esperado: 3 testes passam. Commit: `Projeto inicial com banco e migração`.
+- [x] **7. Criar** o `docker-compose.yml` com o PostgreSQL local, e o `.env.example` com `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `ADMIN_USERNAME` e `ADMIN_PASSWORD`.
+- [x] **8. Rodar** `./mvnw test`. Esperado: 3 testes passam. Commit: `Projeto inicial com banco e migração`.
 
 ### Tarefa 2: Login e sessão
 
@@ -143,7 +143,7 @@ Todo `POST` exige o cabeçalho `X-XSRF-TOKEN`.
 - `MemberRepository.create(UUID groupId, String username, String displayName, String passwordHash, boolean admin): void`
 - `FirstAdmin implements ApplicationRunner`, com o hash calculado antes da transação, para o bloqueio durar pouco
 
-- [ ] **1. Escrever `LoginTest`**, com o membro `arthur`, estes nomes e estas conferências:
+- [x] **1. Escrever `LoginTest`**, com o membro `arthur`, estes nomes e estas conferências:
 
 | Teste | Confere |
 |---|---|
@@ -162,7 +162,7 @@ Todo `POST` exige o cabeçalho `X-XSRF-TOKEN`.
 | `passwordNeverLeaksOnFailure` | no login recusado e no login com o banco falhando, a senha não aparece na resposta nem nos registros |
 | `anonymousVisitCreatesNoSession` | `GET /api/csrf` e `GET /api/me` sem login deixam `spring_session` vazia |
 
-- [ ] **2. Escrever `FirstAdminTest`:**
+- [x] **2. Escrever `FirstAdminTest`:**
 
 | Teste | Confere |
 |---|---|
@@ -171,21 +171,22 @@ Todo `POST` exige o cabeçalho `X-XSRF-TOKEN`.
 | `doesNothingWithoutTheVariables` | nenhum membro e nenhum erro |
 | `storesOnlyTheHash` | `password_hash` começa com `$2` e não contém a senha |
 | `refusesWeakOrTooLongPasswords` | menos de 12 caracteres ou mais de 72 bytes impede a inicialização, com mensagem que cita `ADMIN_PASSWORD` |
-| `simultaneousStartsCreateOneAdmin` | duas inicializações completas e independentes da aplicação, no mesmo PostgreSQL e com usuários diferentes, terminam com um membro só. O teste segura a tabela até as duas estarem esperando por ela, para a disputa acontecer sempre |
+| `simultaneousStartsCreateOneAdmin` | duas inicializações completas, em processos Java separados, no mesmo PostgreSQL e com usuários diferentes, terminam com um membro só. O teste segura a tabela até as duas estarem esperando por ela, para a disputa acontecer sempre |
+| `passwordWithSymbolsIsKeptAsTyped` | senhas com `${...}` e `#{...}` são guardadas como digitadas e não aparecem na saída |
 | `passwordNeverReachesTheLog` | a saída capturada com `OutputCaptureExtension` e a cadeia de exceções não contêm a senha, nem na criação nem na recusa |
 
-- [ ] **3. Rodar** `./mvnw test`. Esperado: os testes novos falham.
-- [ ] **4. Implementar `MemberRepository` e `FirstAdmin`.** As regras estão em "Como a primeira conta é criada".
-- [ ] **5. Implementar `SecurityConfig`:**
-  - `formLogin` em `/api/login`, com respostas 204 e 401 no lugar de redirecionamentos.
+- [x] **3. Rodar** `./mvnw test`. Esperado: os testes novos falham.
+- [x] **4. Implementar `MemberRepository` e `FirstAdmin`.** As regras estão em "Como a primeira conta é criada".
+- [x] **5. Implementar `SecurityConfig`:**
+  - `formLogin` em `/api/login`, com respostas 204 e 401 no lugar de redirecionamentos, e 503 se o banco falhar.
   - `csrf.spa()`, `BCryptPasswordEncoder(10)` e `requestCache` desligado, para visitantes não criarem sessões.
   - `/api/**` exige login, menos `/api/csrf` e `/api/login`.
   - `CookieSerializer` com o nome `session` e os atributos das regras gerais.
   - A sessão guarda só o `id` do membro. Os dados vêm do banco a cada pedido, então mudanças valem na hora.
   - Um bean `springSessionConversionService` que devolve vazio quando não consegue ler um atributo da sessão, em vez de falhar.
   - Cabeçalhos `X-Robots-Tag` e `Content-Security-Policy: default-src 'self'`.
-- [ ] **6. Implementar `MeController`.** O Spring Session só envia o cookie no login, então `me()` o reescreve com `CookieSerializer.writeCookieValue`. É o que faz os 90 dias se renovarem com o uso.
-- [ ] **7. Rodar** `./mvnw test`. Esperado: todos passam. Commit: `Login com sessão de 90 dias`.
+- [x] **6. Implementar `MeController`.** O Spring Session só envia o cookie no login, então `me()` o reescreve com `CookieSerializer.writeCookieValue`. É o que faz os 90 dias se renovarem com o uso.
+- [x] **7. Rodar** `./mvnw test`. Esperado: todos passam. Commit: `Login com sessão de 90 dias`.
 
 ### Tarefa 3: Telas de entrada e início
 
@@ -193,15 +194,15 @@ Todo `POST` exige o cabeçalho `X-XSRF-TOKEN`.
 
 **Entrega para as próximas:** `api.ts` com `get<T>(path): Promise<T>` e `post(path, body?): Promise<Response>`. As duas cuidam do CSRF e, em um 401 fora do login, levam à tela de entrada.
 
-- [ ] **1. Criar o frontend** com Vite, React, TypeScript, Tailwind, `react-router`, `@fontsource-variable/schibsted-grotesk` e `@fontsource-variable/newsreader`. Em desenvolvimento, `/api` é encaminhado para `localhost:8080`. Usar `build.assetsInlineLimit: 0`, porque a política de segurança bloqueia letras embutidas no CSS.
-- [ ] **2. Definir as cores** em `styles.css`, com os valores de [identidade.md](../identidade.md) para claro e escuro. A troca segue `prefers-color-scheme`.
-- [ ] **3. Criar `LoginPage`:** campos "Usuário" e "Senha" com `autocomplete` correto, `autocapitalize="none"` e botão "Entrar" em amarelo.
+- [x] **1. Criar o frontend** com Vite, React, TypeScript, Tailwind, `react-router`, `@fontsource-variable/schibsted-grotesk` e `@fontsource-variable/newsreader`. Em desenvolvimento, `/api` é encaminhado para `localhost:8080`. Usar `build.assetsInlineLimit: 0`, porque a política de segurança bloqueia letras embutidas no CSS.
+- [x] **2. Definir as cores** em `styles.css`, com os valores de [identidade.md](../identidade.md) para claro e escuro. A troca segue `prefers-color-scheme`.
+- [x] **3. Criar `LoginPage`:** campos "Usuário" e "Senha" com `autocomplete` correto, `autocapitalize="none"` e botão "Entrar" em amarelo.
   - Enviando: botão desativado com "Entrando…".
   - 401: "Usuário ou senha incorretos."
   - Falha de rede ou servidor: "Não deu para entrar agora. Tente de novo."
-- [ ] **4. Criar `HomePage`:** "Oi, {nome}" e o botão "Sair". Sem navegação ainda, para não haver link que não leva a lugar nenhum.
-- [ ] **5. Conferir** `npm run build` sem erros e, no navegador, em 390 px, claro e escuro: entrar, recarregar, sair, senha errada, servidor desligado e sessão apagada do banco com a página aberta. Só com teclado, o foco precisa estar visível.
-- [ ] **6. Commit:** `Telas de entrada e início`.
+- [x] **4. Criar `HomePage`:** "Oi, {nome}" e o botão "Sair". Sem navegação ainda, para não haver link que não leva a lugar nenhum.
+- [x] **5. Conferir** `npm run build` sem erros e, no navegador, em 390 px, claro e escuro: entrar, recarregar, sair, senha errada, servidor desligado e sessão apagada do banco com a página aberta. Só com teclado, o foco precisa estar visível.
+- [x] **6. Commit:** `Telas de entrada e início`.
 
 Não há testes automáticos de tela nesta etapa, porque quase não existe lógica nelas. Eles entram na etapa 3, com o Playwright, no fluxo de abrir um link e votar.
 
@@ -209,36 +210,36 @@ Não há testes automáticos de tela nesta etapa, porque quase não existe lógi
 
 **Entrega para a próxima:** um `Dockerfile` na raiz que o Render consegue construir.
 
-- [ ] **1. Escrever em `PagesTest`:** `/` e `/entrar` devolvem o `index.html` sem login; `/nao-existe` devolve 404; `/api/nao-existe` sem login devolve 401; todas levam `X-Robots-Tag: noindex, nofollow`. Rodar e ver falhar.
-- [ ] **2. Implementar `PageController.index()`** para `/` e `/entrar`. A lista é explícita porque, na etapa 3, cada página terá a sua própria prévia. Rodar `./mvnw test`. Esperado: todos passam.
-- [ ] **3. Escrever o `Dockerfile`:** construir o frontend, copiar o resultado para `static/`, construir o backend, preparar o cache de inicialização e gerar a imagem final com `eclipse-temurin:25-jre` e usuário sem privilégios. As opções são as que funcionaram no teste de hospedagem:
+- [x] **1. Escrever em `PagesTest`:** `/` e `/entrar` devolvem o `index.html` sem login; `/nao-existe` devolve 404; `/api/nao-existe` sem login devolve 401; todas levam `X-Robots-Tag: noindex, nofollow`. Rodar e ver falhar.
+- [x] **2. Implementar `PageController.index()`** para `/` e `/entrar`. A lista é explícita porque, na etapa 3, cada página terá a sua própria prévia. Rodar `./mvnw test`. Esperado: todos passam.
+- [x] **3. Escrever o `Dockerfile`:** construir o frontend, copiar o resultado para `static/`, construir o backend, preparar o cache de inicialização e gerar a imagem final com `eclipse-temurin:25-jre` e usuário sem privilégios. As opções são as que funcionaram no teste de hospedagem:
 
 ```dockerfile
+ENV JAVA_OPTS="-XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xmx160m -Xss512k -Dspring.main.lazy-initialization=true"
 # Preparo do cache: a aplicação inicia sem banco e encerra em seguida.
-RUN SPRING_DATASOURCE_URL=jdbc:postgresql://localhost/sem-banco java -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xmx160m -Xss512k -XX:AOTCacheOutput=app.aot \
-    -Dspring.main.lazy-initialization=true -Dspring.flyway.enabled=false \
-    -Dspring.context.exit=onRefresh -jar app.jar
-# Execução
-ENV JAVA_OPTS="-XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xmx160m -Xss512k -XX:AOTCache=app.aot -Dspring.main.lazy-initialization=true"
+RUN SPRING_DATASOURCE_URL=jdbc:postgresql://localhost/sem-banco \
+    java $JAVA_OPTS -XX:AOTCacheOutput=app.aot \
+    -Dspring.flyway.enabled=false -Dspring.context.exit=onRefresh -jar papagaio.jar
+CMD ["sh", "-c", "exec java $JAVA_OPTS -XX:AOTCache=app.aot -jar papagaio.jar"]
 ```
 
-- [ ] **4. Garantir a migração.** A inicialização sob demanda pode adiar o Flyway, então `PapagaioApplication` declara `LazyInitializationExcludeFilter.forBeanTypes(FlywayMigrationInitializer.class)`. Assim o banco está sempre atualizado antes do primeiro acesso.
-- [ ] **5. Rodar a imagem** com `--cpus 0.1 --memory 512m` e um banco vazio. Esperado: a migração é aplicada, o administrador é criado, o login funciona, `/saude` responde em até 40 segundos e o pico de memória fica abaixo de 300 MB. Sem as variáveis `ADMIN_*`, a migração também é aplicada. Depois de 2 minutos sem uso, `pg_stat_activity` não mostra conexões do site.
-- [ ] **6. Escrever o `README.md`:** como rodar, testar e publicar. Commit: `Imagem única com site e API`.
+- [x] **4. Garantir a migração.** O teste `lazyStartStillMigrates` confere que a inicialização sob demanda não adia o Flyway. Não foi preciso código extra: a criação da primeira conta roda em toda inicialização e só acontece depois da migração.
+- [x] **5. Rodar a imagem** com `--cpus 0.1 --memory 512m` e um banco vazio. Esperado: a migração é aplicada, o administrador é criado, o login funciona, `/saude` responde em até 40 segundos e o pico de memória fica abaixo de 300 MB. Sem as variáveis `ADMIN_*`, a migração também é aplicada. Depois de 2 minutos sem uso, `pg_stat_activity` não mostra conexões do site.
+- [x] **6. Escrever o `README.md`:** como rodar, testar e publicar. Commit: `Imagem única com site e API`.
 
 ### Tarefa 5: Publicar e medir
 
 Os passos marcados com **você** dependem das suas contas.
 
-- [ ] **1. Você:** decidir o nome e o endereço. Sem isso, o serviço no Render não é criado.
-- [ ] **2. Você:** criar o repositório privado do Papagaio no GitHub e me passar o endereço. Eu envio o código.
-- [ ] **3. Você:** criar o projeto no Neon, plano Free, região Virgínia, e copiar os dados da conexão direta, sem pooler.
-- [ ] **4. Você:** criar o serviço no Render com o nome decidido, plano Free, região Virgínia, com Docker, Health Check Path `/saude` e as cinco variáveis do `.env.example`.
+- [x] **1. Você:** decidir o nome. É Papagaio, e o endereço será `papagaio.onrender.com`, se estiver livre. Senão, escolher outro antes de criar o serviço.
+- [x] **2. Você:** criar o repositório no GitHub, público por escolha sua. O código é enviado em seguida.
+- [ ] **3. Você:** criar o projeto no Neon, plano Free, região Virgínia, e copiar os dados da conexão direta, sem pooler. O formato de cada variável está no [README](../../README.md#publicar).
+- [ ] **4. Você:** criar o serviço no Render com o nome decidido, na branch `etapa-1-base`, plano Free, região Virgínia, com Docker, Health Check Path `/saude` e as cinco variáveis do `.env.example`.
 - [ ] **5. Conferir** no endereço publicado: entrar, reiniciar o serviço pelo painel e continuar conectado. **Você** procura a sua senha no registro do Render e confirma que ela não aparece.
 - [ ] **6. Medir** a inicialização em três reinícios, pelo registro do Render, e a espera total depois de 15 minutos sem uso.
 - [ ] **7. Conferir** no painel do Neon que o banco dorme com o site parado.
 - [ ] **8. Registrar** os números em [arquitetura.md](../arquitetura.md). Se a mediana da inicialização passar de 90 segundos, investigar e otimizar o Spring Boot. Trocar de tecnologia exige diagnóstico e aprovação explícita do Arthur.
-- [ ] **9. Você:** apagar `ADMIN_PASSWORD` do Render, usar no seu celular e validar a etapa.
+- [ ] **9. Você:** apagar `ADMIN_PASSWORD` do Render, usar no seu celular e validar a etapa. Só então ela entra na `main`, e o Render passa a apontar para lá.
 
 ## Fora desta etapa
 
