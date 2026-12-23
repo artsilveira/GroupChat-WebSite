@@ -30,6 +30,7 @@ As da etapa 1 continuam: nenhum cartão, código em inglês, textos em portuguê
 - O código do link nunca é guardado. O banco tem só o SHA-256 dele, então um backup vazado não dá acesso a ninguém.
 - Senhas e códigos de link não aparecem em registros, exceções ou respostas de erro.
 - Tudo em `/api/admin/**` exige um administrador, em uma regra só no `SecurityConfig`, consultada no banco a cada pedido. Uma rota nova não tem como ficar aberta por esquecimento.
+- O código do link fica depois do `#`, como em `/acesso#código`. Para a API, ele vai sempre no corpo do pedido, nunca no endereço.
 - Abrir um link não o gasta, porque o WhatsApp visita o endereço antes da pessoa, para montar a prévia.
 
 ## Como funciona
@@ -40,9 +41,28 @@ As da etapa 1 continuam: nenhum cartão, código em inglês, textos em portuguê
 
 **Alguém sai.** Você toca em "Remover do grupo" e confirma. A pessoa perde o acesso na hora e some de Pessoas. A linha dela continua em `members`, com a data de saída, para o conteúdo das próximas etapas manter o nome.
 
-**Você esquece a senha.** Você executa `docs/recuperar-administrador.sql` no SQL Editor do Neon. O resultado é o final do link, `/acesso/...`, válido por uma hora. Você o coloca depois do endereço do site e abre a mesma página de nova senha.
+**Você esquece a senha.** Você executa `docs/recuperar-administrador.sql` no SQL Editor do Neon. O resultado é o final do link, `/acesso#...`, válido por uma hora. Você o coloca depois do endereço do site e abre a mesma página de nova senha.
 
 **O endereço do site** fica escrito em um lugar só, na seção "Publicar" do `README.md`, para as pessoas consultarem. Nenhum código, SQL ou configuração depende dele. O comando do administrador devolve só o final do link, e os links criados em Pessoas usam o endereço em que o site está aberto. Trocar de endereço é editar essa linha do README.
+
+## Por onde o código do link passa
+
+Quem tem o código entra como a pessoa, então ele não pode ficar registrado no caminho. Verificado em 23/12/2026:
+
+| Onde poderia ficar | Situação |
+|---|---|
+| Registros do Render e da Cloudflare | O Render registra o caminho de cada pedido nos planos pagos, e a Cloudflare fica na frente do site. O que eles guardam por dentro no plano grátis não é documentado. Por isso o código fica depois do `#`: o navegador não envia essa parte a ninguém |
+| Cabeçalho `Referer` | Com o código no caminho, o navegador o repetia em cada arquivo e chamada da página. O `#` já evita isso, e `Referrer-Policy: no-referrer` vale para o site inteiro, com uma linha no `SecurityConfig` |
+| Cache | O Spring Security já envia `no-store` nas páginas e na API, inclusive nos erros. Os testes garantem que o cache dos arquivos, na tarefa 4, não mude isso |
+| Recursos externos | Não há nenhum: letras e código vêm do próprio site, e a política `default-src 'self'` bloqueia o resto. A página de acesso não tem links para fora |
+| Página de espera do Render | Aparece quando o site está dormindo, e não controlamos nada nela. Ela não carrega nada de fora, mas repete o endereço ao servidor a cada 5 segundos. Com o `#`, o código não vai junto e continua no endereço quando o site abre |
+| Registros da aplicação | O registro de acesso do Tomcat fica desligado, que é o padrão, e `secretsNeverLeak` confere os outros |
+
+**O que não dá para impedir:**
+
+- O link fica na conversa do WhatsApp e no histórico do aparelho. Quem o usar antes da pessoa entra no lugar dela. Por isso ele vale uma vez só e por 7 dias. Se acontecer, a pessoa vê que o link não vale mais e avisa você, que remove a conta ou gera um link novo de senha.
+- O Render e a Cloudflare recebem os pedidos já descriptografados, inclusive senhas. É assim em qualquer hospedagem desse tipo. O que evitamos é o código ficar gravado em registros.
+- Com o site dormindo, quem abre um convite espera 45 segundos, e não cerca de 33. A página de espera do Render só recarrega um endereço com `#` nesse prazo. É o preço do `#`, e só vale para os links de acesso.
 
 ## Situações fáceis de esquecer
 
@@ -104,8 +124,8 @@ create table access_links (
 
 | Rota, sem login | Resposta |
 |---|---|
-| `GET /api/access-links/{token}` | 200 com `{"name": "Ana", "username": null}`, ou 404. `username` só vem preenchido em nova senha |
-| `POST /api/access-links/{token}`, formulário com `username` e `password` | 204; 400 se quebrar uma regra; 404 se o link não vale; 409 se o usuário já existe |
+| `POST /api/access-links/check`, formulário com `token` | 200 com `{"name": "Ana", "username": null}`, ou 404. `username` só vem preenchido em nova senha |
+| `POST /api/access-links/use`, formulário com `token`, `username` e `password` | 204; 400 se quebrar uma regra; 404 se o link não vale; 409 se o usuário já existe |
 
 - `AccessLinkService.invite(UUID groupId, String name): String`, que devolve o código
 - `AccessLinkService.newPassword(Member member): String`, que troca o link anterior do membro
@@ -117,16 +137,17 @@ create table access_links (
 | Teste | Confere |
 |---|---|
 | `inviteCreatesAMember` | 204, o login funciona, `displayName` é o nome do convite e `admin` é falso |
-| `linkWorksOnlyOnce` | o segundo `POST` dá 404 e existe um membro novo só |
-| `openingTheLinkDoesNotSpendIt` | dois `GET` e depois o `POST` dá 204 |
-| `simultaneousUsesCreateOneMember` | dois `POST` ao mesmo tempo, com usuários diferentes: um 204, um 404 e um membro novo |
+| `linkWorksOnlyOnce` | o segundo `use` dá 404 e existe um membro novo só |
+| `openingTheLinkDoesNotSpendIt` | depois de abrir a página e de dois `check`, o `use` dá 204 |
+| `simultaneousUsesCreateOneMember` | dois `use` ao mesmo tempo, com usuários diferentes: um 204, um 404 e um membro novo |
 | `takenUsernameKeepsTheLink` | `" ARTHUR"` dá 409, e em seguida `ana` dá 204 |
-| `expiredAndUnknownLinksLookTheSame` | 404 com o mesmo corpo, no `GET` e no `POST` |
+| `expiredAndUnknownLinksLookTheSame` | 404 com o mesmo corpo, em `check` e em `use` |
 | `simplePhraseIsAccepted` | `arara azul no telhado`, só com minúsculas e espaços, dá 204 e entra |
 | `invalidCredentialsAreRefused` | 400 para senha de 11 caracteres, senha de 73 bytes e os usuários `a`, `joão` e `ana maria`. O link continua valendo |
 | `newPasswordEndsEverySession` | o cookie antigo e a senha antiga dão 401, e a senha nova entra |
 | `newPasswordChangesOnlyThePassword` | `username` enviado no formulário é ignorado; usuário, nome e `admin` não mudam |
 | `newLinkReplacesThePrevious` | o primeiro link de senha passa a dar 404 |
+| `linkResponsesAreNeverStored` | `no-store` e `no-referrer` em `check` e `use`, tanto no acerto quanto nos erros 400, 404 e 409 |
 | `databaseStoresOnlyTheHash` | nenhuma coluna de `access_links` contém o código |
 | `secretsNeverLeak` | com o pedido recusado e com o banco falhando, senha e código não aparecem na resposta nem nos registros |
 | `administratorRecoversAccess` | o fluxo completo: o administrador está conectado em dois aparelhos; o teste executa `docs/recuperar-administrador.sql` como está no arquivo e abre o final de link devolvido; a senha nova dá 204; as duas sessões antigas e a senha antiga passam a dar 401; o login com a senha nova dá 204, e `/api/me` responde com o mesmo nome e `admin` verdadeiro; usar o link de novo dá 404 |
@@ -147,7 +168,7 @@ select group_id, id, encode(sha256(value::bytea), 'hex'), now() + interval '1 ho
 from members, token
 where admin and left_at is null
 on conflict (member_id) do update set token_hash = excluded.token_hash, expires_at = excluded.expires_at
-returning '/acesso/' || (select value from token) as final_do_link;
+returning '/acesso#' || (select value from token) as final_do_link;
 ```
 
 - [ ] **5. Rodar** `./mvnw test`. Esperado: todos passam. Commit: `Convites e links de nova senha`.
@@ -177,6 +198,7 @@ returning '/acesso/' || (select value from token) as final_do_link;
 | `removedMemberLosesAccess` | a sessão e o login dão 401, o link de senha pendente dá 404, e a linha continua em `members` com `left_at` |
 | `adminCannotRemoveTheOwnAccount` | 409, e o administrador continua conectado |
 | `cancelledInviteStopsWorking` | o link dá 404 |
+| `newLinksAreNeverStored` | as duas rotas que devolvem um código respondem com `no-store` |
 
 - [ ] **2. Rodar e ver falhar.** Depois, implementar. `findByUsername` e `findById` passam a ignorar quem tem `left_at`. Remover grava `left_at` e apaga as sessões e o link da pessoa, em uma transação.
 - [ ] **3. Rodar** `./mvnw test`. Esperado: todos passam. Commit: `Pessoas e rotas do administrador`.
@@ -239,7 +261,9 @@ returning '/acesso/' || (select value from token) as final_do_link;
 **Usa:** todas as rotas anteriores.
 
 - [ ] **1. Navegação.** `Layout.tsx` põe uma barra no rodapé com Início e Pessoas, como nas maquetes, e a página atual em destaque. Estante, História e o **+** entram junto com as suas etapas. "Sair" continua no Início até existirem perfis.
-- [ ] **2. `AccessPage`**, em `/acesso/:token`, fora do `Layout`:
+- [ ] **2. `AccessPage`**, em `/acesso`, fora do `Layout`. O código vem de `useLocation().hash`:
+  - Endereço sem código: "Abra de novo o link que você recebeu."
+  - Nenhum link ou recurso de fora do site.
   - Convite: "Oi, Ana", os campos "Crie um usuário" e "Crie uma senha", com as regras escritas abaixo de cada um, e o botão "Entrar no Papagaio".
   - Antes do botão, os dois avisos: "**Votos secretos** não aparecem para ninguém no site, mas quem administra o banco de dados conseguiria ver." e "**O que você apagar** some do site na hora, mas continua nos backups por até 30 dias, ou mais nas cópias mensais."
   - Nova senha: "Oi, Ana. Seu usuário é **ana**.", o campo "Crie uma senha nova" e o botão "Salvar e entrar".
@@ -247,16 +271,16 @@ returning '/acesso/' || (select value from token) as final_do_link;
   - A regra da senha, abaixo do campo: "De 12 a 72 caracteres. Uma frase curta funciona bem."
   - Usuário repetido: "Esse usuário já existe. Escolha outro."
   - Dados recusados: "Confira as regras do usuário e da senha." Pode acontecer com menos de 72 caracteres, porque cada letra com acento ocupa dois bytes.
-  - Depois do 204, a própria página faz o login com o que a pessoa digitou e abre o Início.
+  - Depois do 204, a própria página faz o login com o que a pessoa digitou e abre o Início com `replace`, para o código sair da barra de endereço e do botão de voltar.
 - [ ] **3. `PeoplePage`**, em `/pessoas`: os nomes, um por linha. Eles viram links quando existirem perfis. Só para o administrador:
   - O campo "Nome" com o botão "Convidar". O link é montado com `window.location.origin`. O resultado mostra "Enviar", "Copiar link" e "Vale por 7 dias e uma vez só. Este link não aparece de novo."
   - "Convites abertos", com a validade e "Cancelar". Sem convites, o bloco não aparece.
   - Em cada pessoa, "Opções", com "Novo link de senha" e "Remover do grupo". Remover pede confirmação: "Remover Ana do grupo? Ana perde o acesso na hora. O que já publicou continua no site."
   - "Enviar" abre o compartilhamento do celular, onde está o WhatsApp. Se o navegador não tiver esse recurso, só "Copiar link" aparece.
 - [ ] **4. `LoginPage`:** no 429, "Muitas tentativas. Espere 15 minutos ou peça um link novo."
-- [ ] **5. `PageController`:** acrescentar `/pessoas` e `/acesso/{token}`. Em `PagesTest`, as duas abrem sem login com `noindex`.
+- [ ] **5. `PageController`:** acrescentar `/pessoas` e `/acesso`. Em `PagesTest`, as duas abrem sem login com `noindex`, `no-store`, `no-referrer` e a política `default-src 'self'`.
 - [ ] **6. Cache dos arquivos.** Escrever em `PagesTest` que `/assets/**` responde com `max-age=31536000` e que `/` continua com `no-store`. Ver falhar e configurar `spring.web.resources.cache.cachecontrol.max-age=365d`. O nome de cada arquivo muda quando o conteúdo muda, então ninguém fica com uma versão velha. São cerca de 130 KB a menos em cada abertura.
-- [ ] **7. Conferir** no navegador, em 390 px, claro, escuro e só com teclado: convidar, usar o convite em outra janela, usuário repetido, link já usado, nova senha, bloqueio por tentativas, remover alguém com a página dessa pessoa aberta. Um membro comum não vê nada de administração.
+- [ ] **7. Conferir** no navegador, em 390 px, claro, escuro e só com teclado: convidar, usar o convite em outra janela, usuário repetido, link já usado, nova senha, bloqueio por tentativas, remover alguém com a página dessa pessoa aberta. Um membro comum não vê nada de administração. Do convite aberto até a entrada, nenhum pedido tem o código no endereço ou no `Referer`, e nenhum vai para fora do site.
 - [ ] **8. Commit:** `Telas de Pessoas e de acesso`.
 
 ### Tarefa 5: Backup e restauração
@@ -296,7 +320,7 @@ O README do repositório também explica a recuperação de verdade: restaurar e
 - [ ] **2. Atualizar** o `README.md`, com o endereço do site, a recuperação do administrador e o repositório de backup, e tirar de "Em aberto", na arquitetura, o nome e o tempo de inicialização, já resolvidos.
 - [ ] **3. Medir a imagem** com 0,1 CPU e 512 MB, como na etapa 1. O pico de memória fica abaixo de 300 MB, e o início, abaixo de 90 segundos.
 - [ ] **4. Você:** com um backup recente guardado, apontar o serviço do Render para a branch `etapa-2-membros`, em Settings.
-- [ ] **5. Você:** pelo celular, convidar uma pessoa pelo WhatsApp e ver o nome dela em Pessoas. Gerar um link de nova senha para ela. Executar a recuperação do administrador uma vez, para não descobrir um problema no dia em que precisar.
+- [ ] **5. Você:** pelo celular, convidar uma pessoa pelo WhatsApp e ver o nome dela em Pessoas. De preferência, com o site dormindo quando ela abrir o link. Gerar um link de nova senha para ela. Executar a recuperação do administrador uma vez, para não descobrir um problema no dia em que precisar.
 - [ ] **6. Você:** validar a etapa. Só então a branch entra na `main`, e o Render volta a apontar para ela.
 
 ## Fora desta etapa
