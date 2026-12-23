@@ -45,7 +45,9 @@ function Access({ token }: { token: string }) {
   if (!recipient) {
     return null;
   }
-  const isInvite = recipient.username === null;
+  const { name, username } = recipient;
+  const isInvite = username === null;
+  const submitLabel = isInvite ? 'Entrar no Papagaio' : 'Salvar e entrar';
 
   async function enter(form: FormData) {
     const credentials = {
@@ -86,14 +88,14 @@ function Access({ token }: { token: string }) {
 
   return (
     <>
-      <h1 className="text-3xl font-bold break-words">Oi, {recipient.name}</h1>
+      <h1 className="text-3xl font-bold break-words">Oi, {name}</h1>
       {!isInvite && (
         <p className="mt-2">
-          Seu usuário é <b>{recipient.username}</b>.
+          Seu usuário é <b>{username}</b>.
         </p>
       )}
       <form onSubmit={submit} className="mt-8 grid gap-6">
-        {recipient.username === null ? (
+        {isInvite ? (
           <Field
             label="Crie um usuário"
             hint="De 2 a 30 letras sem acento, números, ponto, hífen ou sublinhado."
@@ -103,13 +105,7 @@ function Access({ token }: { token: string }) {
           />
         ) : (
           // Escondido, para o celular guardar a senha nova junto com o usuário certo.
-          <input
-            hidden
-            readOnly
-            name="username"
-            autoComplete="username"
-            value={recipient.username}
-          />
+          <input hidden readOnly name="username" autoComplete="username" value={username} />
         )}
         <Field
           label={isInvite ? 'Crie uma senha' : 'Crie uma senha nova'}
@@ -134,7 +130,7 @@ function Access({ token }: { token: string }) {
           {error}
         </p>
         <button disabled={running} className="button-main">
-          {running ? 'Entrando…' : isInvite ? 'Entrar no Papagaio' : 'Salvar e entrar'}
+          {running ? 'Entrando…' : submitLabel}
         </button>
       </form>
     </>

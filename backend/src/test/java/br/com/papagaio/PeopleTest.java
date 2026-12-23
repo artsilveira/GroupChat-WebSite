@@ -36,7 +36,7 @@ class PeopleTest extends IntegrationTest {
         remove(insertMember("Davi"));
         invite("Eva");
 
-        assertThat(namesIn("/api/members", "displayName")).containsExactly("Álvaro", "bia", "Caio");
+        assertThat(valuesOf("/api/members", "displayName")).containsExactly("Álvaro", "bia", "Caio");
     }
 
     @Test
@@ -83,10 +83,9 @@ class PeopleTest extends IntegrationTest {
         invite("  Davi ");
         asAdmin(post("/api/admin/members/" + adminId + "/new-password"));
 
-        MockHttpServletResponse invites = asAdmin(get("/api/admin/invites"));
-
-        assertThat(JsonPath.<List<String>>read(invites.getContentAsString(), "$[*].name")).containsExactly("Davi", "Eva");
-        assertThat(JsonPath.<Map<String, Object>>read(invites.getContentAsString(), "$[1]"))
+        assertThat(valuesOf("/api/admin/invites", "name")).containsExactly("Davi", "Eva");
+        Map<String, Object> eva = read(asAdmin(get("/api/admin/invites")), "$[1]");
+        assertThat(eva)
                 .containsOnlyKeys("id", "name", "expiresAt")
                 .containsEntry("expiresAt", "2026-01-02T03:04:05Z");
     }
@@ -146,12 +145,12 @@ class PeopleTest extends IntegrationTest {
     @Test
     void cancelledInviteStopsWorking() throws Exception {
         String token = invite("Eva");
-        String id = namesIn("/api/admin/invites", "id").getFirst();
+        String id = valuesOf("/api/admin/invites", "id").getFirst();
 
         assertThat(asAdmin(delete("/api/admin/invites/" + id)).getStatus()).isEqualTo(204);
 
         assertThat(check(token).getStatus()).isEqualTo(404);
-        assertThat(namesIn("/api/admin/invites", "id")).isEmpty();
+        assertThat(valuesOf("/api/admin/invites", "id")).isEmpty();
     }
 
     private String invite(String name) throws Exception {
@@ -170,7 +169,7 @@ class PeopleTest extends IntegrationTest {
         return send(request.cookie(admin));
     }
 
-    private List<String> namesIn(String path, String field) throws Exception {
+    private List<String> valuesOf(String path, String field) throws Exception {
         return read(asAdmin(get(path)), "$[*]." + field);
     }
 

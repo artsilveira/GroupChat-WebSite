@@ -118,6 +118,16 @@ class LoginLimitTest extends IntegrationTest {
         assertThat(statusOf("CAIO", PASSWORD)).isEqualTo(204);
     }
 
+    /** O Spring tira estes caracteres antes de conferir a senha. A contagem precisa ver o mesmo nome. */
+    @Test
+    void invisibleCharactersGiveNoExtraGuesses() throws Exception {
+        mistakes(5);
+
+        for (String username : List.of("arthur\u0001", "\u0002arthur", "arthur\t\u0000", "\u2003arthur ")) {
+            assertThat(statusOf(username, PASSWORD)).isEqualTo(429);
+        }
+    }
+
     private List<Integer> mistakes(int count) {
         return IntStream.range(0, count).mapToObj(i -> statusOf("arthur", "senha-errada")).toList();
     }

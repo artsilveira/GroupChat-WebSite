@@ -29,7 +29,9 @@ class LoginLimitFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        String username = Objects.requireNonNullElse(request.getParameter("username"), "");
+        // O mesmo trim() do filtro de login do Spring, que tira também caracteres invisíveis. Sem ele, cada variação
+        // de um nome seria contada à parte e entraria como a mesma pessoa.
+        String username = Objects.requireNonNullElse(request.getParameter("username"), "").trim();
         // Conta antes de conferir a senha. Se contasse depois, tentativas simultâneas escapariam.
         if (!attempts.register(username)) {
             response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());

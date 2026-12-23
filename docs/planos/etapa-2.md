@@ -235,6 +235,7 @@ returning '/acesso#' || (select value from token) as final_do_link;
 | `simultaneousAttemptsRespectTheLimit` | de vinte tentativas ao mesmo tempo, no máximo cinco recebem 401 |
 | `newPasswordUnblocks` | depois de usar um link de nova senha, o login dá 204 |
 | `lookalikeNamesAreNotTheSameUser` | `caİo` não entra como `caio`. O PostgreSQL e o Java convertem esse "İ" de formas diferentes, e cada variação daria mais cinco palpites |
+| `invisibleCharactersGiveNoExtraGuesses` | `arthur` com um caractere invisível conta como `arthur`, porque o Spring tira esse caractere antes de conferir a senha |
 
 - [x] **3. Rodar e ver falhar.** Depois, implementar `LoginLimitFilter`, colocado logo antes do filtro de login do Spring. Ele conta **antes** de conferir a senha, para tentativas simultâneas não escaparem, e limpa a contagem quando o login dá certo. Se o banco falhar, desconta só aquela tentativa: se perdoasse todas, bastaria provocar uma falha para ganhar mais palpites. A conversão para minúsculas passa a ser feita só no Java. `AccessLinkService.use` também limpa a do usuário que acabou de criar a senha. O filtro é criado dentro do `SecurityConfig`, sem `@Component`, senão o Spring Boot também o executaria fora da ordem.
 - [x] **4. Em `IntegrationTest`**, limpar a contagem do usuário `arthur` antes de cada teste, porque a aplicação é compartilhada entre eles.
