@@ -318,6 +318,8 @@ O caminho já foi ensaiado em 23/12/2026 com dados inventados, no PostgreSQL 18.
 | `pg_dump` da imagem `postgres:18-alpine` | O banco local e os testes já usam o PostgreSQL 18, e a versão do Neon é confirmada no passo 4. Um cliente 17 é recusado por um servidor 18, então uma diferença faz o backup falhar com aviso, e não gerar um arquivo ruim |
 | `age` instalado na mesma imagem | A versão que vem no Ubuntu do GitHub é antiga e não aceita as chaves atuais |
 | Sem os dados de `spring_session` | Sessões não são conteúdo. Depois de restaurar, todos só entram de novo |
+| Sem os dados de `access_links` | Um link usado ou cancelado é apagado do banco. Se estivesse na cópia, voltaria a valer ao restaurar |
+| `sslmode=verify-full` | Confere o certificado do Neon. Com `require`, um servidor falso receberia a senha do banco |
 | Criptografia com a chave **pública** | O GitHub consegue criptografar, mas não abrir |
 | `pipefail` | Faz uma cópia que falhou no meio parar tudo, em vez de ser guardada pela metade |
 | Arquivo guardado por 30 dias, apagado pelo GitHub | É o prazo aprovado, sem limpeza para manter |
