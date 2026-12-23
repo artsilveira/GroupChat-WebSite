@@ -322,7 +322,7 @@ O README do repositório também explica a recuperação de verdade: restaurar e
 
 - [ ] **1. Revisar** o código da branch para simplificar e fazer uma revisão de segurança das mudanças, porque a etapa mexe em login, senhas e permissões. Corrigir o que for importante antes de publicar.
 - [x] **2. Atualizar** o `README.md`, com o endereço do site, a recuperação do administrador e o repositório de backup, e tirar de "Em aberto", na arquitetura, o nome e o tempo de inicialização, já resolvidos.
-- [ ] **3. Medir a imagem** com 0,1 CPU e 512 MB, como na etapa 1. O pico de memória fica abaixo de 300 MB, e o início, abaixo de 90 segundos.
+- [x] **3. Medir a imagem** com 0,1 CPU e 512 MB, como na etapa 1. O pico de memória fica abaixo de 300 MB, e o início, abaixo de 90 segundos. Medido em 23/12/2026: 28,5 s e 139 MB.
 - [ ] **4. Você:** com um backup recente guardado, apontar o serviço do Render para a branch `etapa-2-membros`, em Settings.
 - [ ] **5. Você:** pelo celular, convidar uma pessoa pelo WhatsApp e ver o nome dela em Pessoas. De preferência, com o site dormindo quando ela abrir o link. Gerar um link de nova senha para ela. Executar a recuperação do administrador uma vez, para não descobrir um problema no dia em que precisar.
 - [ ] **6. Você:** validar a etapa. Só então a branch entra na `main`, e o Render volta a apontar para ela.
