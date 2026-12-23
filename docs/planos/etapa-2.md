@@ -207,20 +207,21 @@ returning '/acesso#' || (select value from token) as final_do_link;
 
 **Entrega para as próximas:** `POST /api/login` responde 429 para quem passou do limite.
 
-- `LoginAttempts(Clock clock)`, com `boolean register(String username)`, que conta a tentativa e devolve se ela é permitida, e `void clear(String username)`
+- `LoginAttempts(Clock clock)`, com `boolean register(String username)`, que conta a tentativa e devolve se ela é permitida, `void undo(String username)`, que desconta uma, e `void clear(String username)`
 
-- [ ] **1. Escrever `LoginAttemptsTest`**, sem banco e com relógio controlado:
+- [x] **1. Escrever `LoginAttemptsTest`**, sem banco e com relógio controlado:
 
 | Teste | Confere |
 |---|---|
 | `sixthAttemptIsRefused` | cinco tentativas passam, e a sexta não |
 | `countRestartsAfter15Minutes` | 15 minutos depois da primeira tentativa, a contagem recomeça |
 | `nameVariationsCountTogether` | `" Arthur"` e `ARTHUR` contam juntos, assim como nomes iguais nas 30 primeiras letras |
+| `undoneAttemptDoesNotCount` | uma tentativa desfeita não gasta uma das cinco |
 | `floodingWithNamesGivesNoExtraGuesses` | com `arthur` bloqueado, tentativas com outros 10.000 nomes não o liberam |
 | `fullTableRefusesOnlyNewNames` | com a tabela cheia, um nome novo é recusado, e um nome já contado segue com as tentativas que tinha |
 | `fullTableOpensAgain` | 15 minutos depois, os nomes vencidos saem e um nome novo é aceito |
 
-- [ ] **2. Escrever `LoginLimitTest`:**
+- [x] **2. Escrever `LoginLimitTest`:**
 
 | Teste | Confere |
 |---|---|
@@ -229,13 +230,14 @@ returning '/acesso#' || (select value from token) as final_do_link;
 | `otherMembersAndOpenSessionsAreNotAffected` | outro membro entra, e a sessão já aberta de quem foi bloqueado continua com 200 |
 | `successClearsTheCount` | quatro erros, um acerto e mais quatro erros não bloqueiam |
 | `emptyPasswordCountsToo` | cinco senhas vazias e, na sexta tentativa, 429 |
-| `databaseFailureDoesNotCount` | cinco 503 seguidos não bloqueiam |
+| `databaseFailureDoesNotCount` | depois de quatro erros, cinco 503 seguidos não bloqueiam, mas também não perdoam os erros |
 | `simultaneousAttemptsRespectTheLimit` | de vinte tentativas ao mesmo tempo, no máximo cinco recebem 401 |
 | `newPasswordUnblocks` | depois de usar um link de nova senha, o login dá 204 |
+| `lookalikeNamesAreNotTheSameUser` | `caİo` não entra como `caio`. O PostgreSQL e o Java convertem esse "İ" de formas diferentes, e cada variação daria mais cinco palpites |
 
-- [ ] **3. Rodar e ver falhar.** Depois, implementar `LoginLimitFilter`, colocado logo antes do filtro de login do Spring. Ele conta **antes** de conferir a senha, para tentativas simultâneas não escaparem, e limpa a contagem se a resposta não for 401. `AccessLinkService.use` também limpa a do usuário que acabou de criar a senha. O filtro é criado dentro do `SecurityConfig`, sem `@Component`, senão o Spring Boot também o executaria fora da ordem.
-- [ ] **4. Em `IntegrationTest`**, limpar a contagem do usuário `arthur` antes de cada teste, porque a aplicação é compartilhada entre eles.
-- [ ] **5. Rodar** `./mvnw test`. Esperado: todos passam. Commit: `Limite de tentativas de login`.
+- [x] **3. Rodar e ver falhar.** Depois, implementar `LoginLimitFilter`, colocado logo antes do filtro de login do Spring. Ele conta **antes** de conferir a senha, para tentativas simultâneas não escaparem, e limpa a contagem quando o login dá certo. Se o banco falhar, desconta só aquela tentativa: se perdoasse todas, bastaria provocar uma falha para ganhar mais palpites. A conversão para minúsculas passa a ser feita só no Java. `AccessLinkService.use` também limpa a do usuário que acabou de criar a senha. O filtro é criado dentro do `SecurityConfig`, sem `@Component`, senão o Spring Boot também o executaria fora da ordem.
+- [x] **4. Em `IntegrationTest`**, limpar a contagem do usuário `arthur` antes de cada teste, porque a aplicação é compartilhada entre eles.
+- [x] **5. Rodar** `./mvnw test`. Esperado: todos passam. Commit: `Limite de tentativas de login`.
 
 **Como a contagem funciona.** A tabela guarda cada nome tentado, quantas vezes e quando começou. Um nome só sai dela por um login certo, por uma senha nova ou quando completa 15 minutos.
 

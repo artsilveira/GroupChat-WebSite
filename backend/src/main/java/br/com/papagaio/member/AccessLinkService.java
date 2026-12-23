@@ -25,17 +25,20 @@ class AccessLinkService {
     private final MemberRepository members;
     private final PasswordEncoder passwordEncoder;
     private final TransactionTemplate transaction;
+    private final LoginAttempts loginAttempts;
     private final SecureRandom random = new SecureRandom();
 
     AccessLinkService(
             AccessLinkRepository links,
             MemberRepository members,
             PasswordEncoder passwordEncoder,
-            TransactionTemplate transaction) {
+            TransactionTemplate transaction,
+            LoginAttempts loginAttempts) {
         this.links = links;
         this.members = members;
         this.passwordEncoder = passwordEncoder;
         this.transaction = transaction;
+        this.loginAttempts = loginAttempts;
     }
 
     /** Devolve o código do link. É a única vez que ele existe fora do link: o banco guarda só o hash. */
@@ -72,6 +75,8 @@ class AccessLinkService {
             // A transação foi desfeita, então o link continua valendo.
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
+        // Quem esqueceu a senha pode ter errado até ser bloqueado.
+        loginAttempts.clear(invite ? newUsername : recipient.username());
     }
 
     private void spend(String tokenHash, String username, String passwordHash) {

@@ -1,6 +1,7 @@
 package br.com.papagaio.member;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -17,10 +18,17 @@ public class MemberRepository {
         this.jdbc = jdbc;
     }
 
-    /** Ignora maiúsculas e espaços nas pontas, porque o teclado do celular costuma acrescentar os dois. */
+    /**
+     * Ignora maiúsculas e espaços nas pontas, porque o teclado do celular costuma acrescentar os dois. A conversão é
+     * feita só aqui: a do PostgreSQL é diferente, e o limite de tentativas veria dois nomes onde o banco vê um.
+     */
+    static String normalize(String username) {
+        return username.strip().toLowerCase(Locale.ROOT);
+    }
+
     public Optional<Member> findByUsername(String username) {
-        return jdbc.sql("select * from members where lower(username) = lower(:username) and left_at is null")
-                .param("username", username.strip())
+        return jdbc.sql("select * from members where lower(username) = :username and left_at is null")
+                .param("username", normalize(username))
                 .query(Member.class).optional();
     }
 

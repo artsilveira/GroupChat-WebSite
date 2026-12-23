@@ -3,6 +3,7 @@ package br.com.papagaio;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import br.com.papagaio.member.LoginAttempts;
 import jakarta.servlet.http.Cookie;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,9 +36,12 @@ public abstract class IntegrationTest {
 
     @Autowired protected MockMvc mvc;
     @Autowired protected JdbcClient jdbc;
+    @Autowired private LoginAttempts loginAttempts;
 
+    /** O banco e a aplicação são os mesmos para todos os testes. */
     @BeforeEach
-    void clearDatabase() {
+    void clearSharedState() {
+        loginAttempts.clear("arthur");
         jdbc.sql("truncate members, spring_session cascade").update();
     }
 
