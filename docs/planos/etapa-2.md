@@ -20,7 +20,7 @@ O que os documentos aprovados não diziam, e o que escolhi:
 | Nome que aparece no site | Você escreve ao convidar | A pessoa só cria usuário e senha, com um campo a menos |
 | Senha | De 12 caracteres a 72 bytes, para todos | Sem exigir maiúsculas, números ou símbolos. Uma frase curta serve. É a mesma regra de `ADMIN_PASSWORD` |
 | Usuário | De 2 a 30 letras sem acento, números, ponto, hífen ou sublinhado | Evita que "João" e "joao" virem uma dúvida na hora de entrar |
-| Limite de tentativas | 5 erros no mesmo usuário fazem esperar até 15 minutos | Quem já está conectado não é afetado. Os limites da proteção estão na tarefa 3 |
+| Limite de tentativas | 10 erros no mesmo endereço de rede fazem esperar até 15 minutos | Quem já está conectado não é afetado. Os limites da proteção estão na tarefa 3 |
 | Sua recuperação de acesso | Um comando no painel do Neon gera o seu link | Só quem já controla o banco consegue usar, e não cria uma porta nova no site |
 
 ## Regras que valem para todas as tarefas
@@ -339,6 +339,8 @@ O README do repositório também explica a recuperação de verdade: restaurar e
 - [x] **1. Revisar** o código da branch para simplificar e fazer uma revisão de segurança das mudanças, porque a etapa mexe em login, senhas e permissões. Corrigir o que for importante antes de publicar. Feito em 23/12/2026, com dois achados de gravidade média:
   - **Login em andamento durante a troca de senha ou a remoção.** Ele podia gravar uma sessão válida depois que as antigas foram apagadas. Corrigido: a sessão guarda a versão da senha usada, e cada pedido confere no banco se ela ainda é a atual e se a pessoa continua no grupo. `LoginInProgressTest` reproduz os dois casos.
   - **Bloqueio de propósito.** Com o limite por usuário, qualquer pessoa podia impedir os logins de um membro ou, enchendo a tabela, de todos. Corrigido: a contagem passou a ser por endereço de rede, explicada na tarefa 3. `LoginLimitTest` reproduz os dois casos.
+
+  As duas correções foram revisadas juntas em seguida. O único achado, de gravidade baixa, é a limitação já descrita na tarefa 3: quem controla muitos endereços ganha palpites em cada um.
 - [x] **2. Atualizar** o `README.md`, com o endereço do site, a recuperação do administrador e o repositório de backup, e tirar de "Em aberto", na arquitetura, o nome e o tempo de inicialização, já resolvidos.
 - [x] **3. Medir a imagem** com 0,1 CPU e 512 MB, como na etapa 1. O pico de memória fica abaixo de 300 MB, e o início, abaixo de 90 segundos. Medido em 23/12/2026: 28,5 s e 139 MB.
 - [ ] **4. Conferir o endereço real no Render, antes de enviar a branch.** Você cria no Render um serviço grátis e temporário com a imagem pública `traefik/whoami`, que só devolve os cabeçalhos recebidos. Não precisa de repositório nem do nosso código:
