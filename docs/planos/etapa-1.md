@@ -1,6 +1,6 @@
 # Etapa 1: Base no ar
 
-Status: aprovado · 23/12/2026
+Status: concluída · 23/12/2026
 
 **Objetivo:** entrar pelo celular, com usuário e senha, em uma versão mínima do Papagaio publicada no Render e no Neon grátis.
 
@@ -234,12 +234,12 @@ Os passos marcados com **você** dependem das suas contas.
 - [x] **1. Você:** decidir o nome. É Papagaio, e o endereço será `papagaio.onrender.com`, se estiver livre. Senão, escolher outro antes de criar o serviço.
 - [x] **2. Você:** criar o repositório no GitHub, público por escolha sua. O código é enviado em seguida.
 - [x] **3. Você:** criar o projeto no Neon, plano Free, região Virgínia, e copiar os dados da conexão direta, sem pooler. O formato de cada variável está no [README](../../README.md#publicar).
-- [x] **4. Você:** criar o serviço no Render com o nome decidido, na branch `etapa-1-base`, plano Free, região Virgínia, com Docker, Health Check Path `/saude` e as cinco variáveis do `.env.example`.
+- [x] **4. Você:** criar o serviço no Render com o nome decidido, na branch `main`, plano Free, região Virgínia, com Docker, Health Check Path `/saude` e as cinco variáveis do `.env.example`.
 - [x] **5. Conferir** no endereço publicado: entrar, reiniciar o serviço pelo painel e continuar conectado. **Você** procura a sua senha no registro do Render e confirma que ela não aparece.
 - [x] **6. Medir** a inicialização em três reinícios, pelo registro do Render, e a espera total depois de 15 minutos sem uso.
 - [x] **7. Conferir** no painel do Neon que o banco dorme com o site parado.
 - [x] **8. Registrar** os números em [arquitetura.md](../arquitetura.md). Se a mediana da inicialização passar de 90 segundos, investigar e otimizar o Spring Boot. Trocar de tecnologia exige diagnóstico e aprovação explícita do Arthur.
-- [ ] **9. Você:** apagar `ADMIN_PASSWORD` do Render, usar no seu celular e validar a etapa. Só então ela entra na `main`, e o Render passa a apontar para lá.
+- [x] **9. Você:** apagar `ADMIN_PASSWORD` do Render, usar no seu celular e validar a etapa.
 
 ## Fora desta etapa
 

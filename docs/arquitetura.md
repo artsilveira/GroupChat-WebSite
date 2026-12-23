@@ -138,6 +138,7 @@ As duas passaram em todas as verificações, cabem na memória com folga e fecha
 | Resposta com o site acordado | cerca de 0,2 s |
 | Neon sem uso | Dorme sozinho |
 | Login depois de um reinício | Continua valendo |
+| Cartão | Nem o Render nem o Neon pediram |
 
 Antes de preparar o banco e só depois abrir o site, o primeiro acesso levava 29 s e o início, 14 s. Os segundos a mais evitam que uma versão sem banco substitua a que está no ar.
 
