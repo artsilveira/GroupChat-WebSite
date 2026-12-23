@@ -129,13 +129,19 @@ Em 22/12/2026, duas versões do mesmo aplicativo pequeno foram medidas em Docker
 
 As duas passaram em todas as verificações, cabem na memória com folga e fecham as conexões com o banco quando ninguém usa.
 
-**O que não foi medido:** o tempo no Render, cuja CPU deve ser mais lenta, e o funcionamento com o Neon. O teste não foi publicado.
+**Confirmado na primeira publicação**, em 23/12/2026, com o próprio Papagaio no Render e no Neon grátis:
 
-**Como isso será confirmado:** a primeira etapa da implementação publica uma versão mínima do próprio Papagaio, com uma página e o login. Se o servidor demorar mais de 90 segundos para iniciar no Render, investigamos e otimizamos ali, com quase nenhum código escrito. Trocar de tecnologia exige diagnóstico e aprovação explícita. Essa etapa também confere se:
+| | Resultado |
+|---|---|
+| Primeiro acesso com tudo dormindo | 33 s |
+| Início do servidor, pelo registro do Render | 19 s, em uma medida |
+| Resposta com o site acordado | cerca de 0,2 s |
+| Neon sem uso | Dorme sozinho |
+| Login depois de um reinício | Continua valendo |
 
-1. Nenhuma das contas pede cartão.
-2. O Neon dorme quando ninguém usa.
-3. O login continua valendo depois de um reinício.
+Antes de preparar o banco e só depois abrir o site, o primeiro acesso levava 29 s e o início, 14 s. Os segundos a mais evitam que uma versão sem banco substitua a que está no ar.
+
+Se o início passar de 90 segundos, investigamos e otimizamos. Trocar de tecnologia exige diagnóstico e aprovação explícita.
 
 A prévia no WhatsApp é conferida na etapa das enquetes, quando houver o que mostrar.
 

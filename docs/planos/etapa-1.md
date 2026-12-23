@@ -236,9 +236,9 @@ Os passos marcados com **você** dependem das suas contas.
 - [x] **3. Você:** criar o projeto no Neon, plano Free, região Virgínia, e copiar os dados da conexão direta, sem pooler. O formato de cada variável está no [README](../../README.md#publicar).
 - [x] **4. Você:** criar o serviço no Render com o nome decidido, na branch `etapa-1-base`, plano Free, região Virgínia, com Docker, Health Check Path `/saude` e as cinco variáveis do `.env.example`.
 - [x] **5. Conferir** no endereço publicado: entrar, reiniciar o serviço pelo painel e continuar conectado. **Você** procura a sua senha no registro do Render e confirma que ela não aparece.
-- [ ] **6. Medir** a inicialização em três reinícios, pelo registro do Render, e a espera total depois de 15 minutos sem uso.
-- [ ] **7. Conferir** no painel do Neon que o banco dorme com o site parado.
-- [ ] **8. Registrar** os números em [arquitetura.md](../arquitetura.md). Se a mediana da inicialização passar de 90 segundos, investigar e otimizar o Spring Boot. Trocar de tecnologia exige diagnóstico e aprovação explícita do Arthur.
+- [x] **6. Medir** a inicialização em três reinícios, pelo registro do Render, e a espera total depois de 15 minutos sem uso.
+- [x] **7. Conferir** no painel do Neon que o banco dorme com o site parado.
+- [x] **8. Registrar** os números em [arquitetura.md](../arquitetura.md). Se a mediana da inicialização passar de 90 segundos, investigar e otimizar o Spring Boot. Trocar de tecnologia exige diagnóstico e aprovação explícita do Arthur.
 - [ ] **9. Você:** apagar `ADMIN_PASSWORD` do Render, usar no seu celular e validar a etapa. Só então ela entra na `main`, e o Render passa a apontar para lá.
 
 ## Fora desta etapa
