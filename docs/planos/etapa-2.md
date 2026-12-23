@@ -261,7 +261,7 @@ A primeira versão contava por usuário. A revisão de segurança mostrou que qu
 | O cliente consegue enviar o próprio `CF-Connecting-IP`? | Não. A Cloudflare recusa com 403 (erro 1000), e o pedido não chega ao Render |
 | O site atende por outros endereços da Cloudflare? | Não no que foi testado: 403 (erro 1034). O nome só aponta para dois endereços IPv4 do próprio Render, atendidos pela Cloudflare |
 | Outro serviço do Render consegue chamar o site por dentro? | Não. [Serviços grátis não recebem tráfego da rede privada](https://render.com/docs/free) |
-| O cabeçalho chega ao aplicativo? | Sim, com um valor só, igual ao endereço real do computador usado. Enviá-lo vazio, com sublinhado ou pedir a remoção dele no caminho não mudou o valor. Falta comparar com outra rede, no passo 4 da tarefa 6 |
+| O cabeçalho chega ao aplicativo? | Sim, com um valor só, igual ao endereço real do computador usado. Enviá-lo vazio, com sublinhado ou pedir a remoção dele no caminho não mudou o valor. No 4G, chegou outro endereço |
 | Quem se conecta ao aplicativo? | Só um intermediário do próprio Render, dentro do contêiner (`::1`) |
 | Existe algum caminho público até o Render sem a Cloudflare? | O Render [afirma que não](https://render.com/articles/how-render-handles-ddos-attacks), e não encontramos nenhum documentado. De fora, não dá para provar |
 
@@ -351,6 +351,8 @@ O README do repositório também explica a recuperação de verdade: restaurar e
   4. Apagar o serviço.
 
   Se o cabeçalho não chegar, vier igual para as duas redes ou puder ser escolhido pelo cliente, a etapa para aqui até existir outra solução.
+
+  Conferido em 23/12/2026: o cabeçalho chega, cada rede recebe o seu endereço, e nenhum pedido forjado mudou o valor. Falta só apagar o serviço.
 - [ ] **5. Você:** com um backup recente guardado, apontar o serviço do Render para a branch `etapa-2-membros`, em Settings.
 - [ ] **6. Conferir o limite no site de verdade.** Dez erros pelo computador, com cabeçalhos forjados e diferentes, e o próximo dá 429. Ao mesmo tempo, você entra pelo 4G. Nos Logs do Render, o aviso sobre o `CF-Connecting-IP` não aparece.
 - [ ] **7. Você:** pelo celular, convidar uma pessoa pelo WhatsApp e ver o nome dela em Pessoas. De preferência, com o site dormindo quando ela abrir o link. Gerar um link de nova senha para ela. Executar a recuperação do administrador uma vez, para não descobrir um problema no dia em que precisar.
