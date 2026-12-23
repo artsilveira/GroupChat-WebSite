@@ -50,7 +50,7 @@ O site fica em <https://papagaio.onrender.com>. Este é o único lugar onde o en
 
 O Render constrói o `Dockerfile` a cada envio para a branch principal. O endereço de conferência é `/saude`. As variáveis do `.env.example` são definidas no painel do Render, com os dados da conexão direta do Neon, sem o pooler:
 
-- `SPRING_DATASOURCE_URL`: `jdbc:postgresql://HOST/BANCO?sslmode=require`. **Não cole o endereço pronto do Neon**, porque ele traz a senha, que apareceria nos registros.
+- `SPRING_DATASOURCE_URL`: `jdbc:postgresql://HOST/BANCO?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory`, que confere o certificado do banco. **Não cole o endereço pronto do Neon**, porque ele traz a senha, que apareceria nos registros.
 - `SPRING_DATASOURCE_USERNAME` e `SPRING_DATASOURCE_PASSWORD`: usuário e senha, separados.
 
 ## Se você perder a senha de administrador

@@ -330,7 +330,7 @@ O caminho já foi ensaiado em 23/12/2026 com dados inventados, no PostgreSQL 18.
 - [x] **5. Você:** criar no GitHub o repositório `papagaio-backup`, **privado**.
 - [ ] **6. Você:** gerar a chave com o comando do README, em um terminal seu. Guarde a parte secreta em dois lugares fora do GitHub e **não a cole na conversa**. Sem ela, nenhum backup abre. Só a parte pública, que começa com `age1`, vai para o repositório, no arquivo `chave-publica.txt`.
 - [ ] **7. Você:** cadastrar os dados da conexão direta do Neon como segredos do repositório: `PGHOST`, `PGDATABASE`, `PGUSER` e `PGPASSWORD`. Conferir também, nas notificações da sua conta, que o e-mail de falha do Actions está ligado.
-- [ ] **8. Você:** rodar o backup pelo botão, baixar o arquivo e executar `restaurar.ps1`. Depois, abrir o site no banco restaurado e entrar com a sua senha. **A etapa 3 não começa sem isso.**
+- [x] **8. Você:** rodar o backup pelo botão, baixar o arquivo e executar `restaurar.ps1`. Depois, abrir o site no banco restaurado e entrar com a sua senha. **A etapa 3 não começa sem isso.** Feito em 23/12/2026, com o backup real. A cópia também abriu com a versão da etapa 2, que aplicou a V2 e a V3 nos dados reais sem erro.
 - [ ] **9. Conferir** no dia seguinte que o backup rodou sozinho.
 
 O README do repositório também explica a recuperação de verdade: restaurar em um banco novo do Neon e trocar as variáveis `SPRING_DATASOURCE_*` no Render.
@@ -357,7 +357,7 @@ O README do repositório também explica a recuperação de verdade: restaurar e
   Conferido em 23/12/2026: o cabeçalho chega, cada rede recebe o seu endereço, e nenhum pedido forjado mudou o valor. O serviço foi apagado.
 - [x] **5. Enviar a branch** ao GitHub, depois de juntar os documentos da etapa 1 na `main`. Isso não publica nada, porque o Render acompanha a `main`.
 - [ ] **6. Você:** perguntar ao suporte do Render se um Web Service público pode ser acessado sem passar pela Cloudflare, e se o `CF-Connecting-IP` é sobrescrito em todas as entradas. Não impede o envio, mas o limite por endereço só é definitivo com a resposta.
-- [ ] **7. Você:** com o repositório de backup revisado e um backup recente guardado e restaurado, apontar o serviço do Render para a branch `etapa-2-membros`, em Settings.
+- [ ] **7. Você:** com o repositório de backup revisado e um backup recente guardado e restaurado, apontar o serviço do Render para a branch `etapa-2-membros`, em Settings. Antes, em `SPRING_DATASOURCE_URL`, trocar `sslmode=require` por `sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory`, para o site conferir o certificado do Neon. Testado: com `require`, ele aceita um servidor falso.
 - [ ] **8. Conferir o limite no site de verdade.** Dez erros pelo computador, com cabeçalhos forjados e diferentes, e o próximo dá 429. Ao mesmo tempo, você entra pelo 4G. Nos Logs do Render, o aviso sobre o `CF-Connecting-IP` não aparece.
 - [ ] **9. Você:** pelo celular, convidar uma pessoa pelo WhatsApp e ver o nome dela em Pessoas. De preferência, com o site dormindo quando ela abrir o link. Gerar um link de nova senha para ela. Executar a recuperação do administrador uma vez, para não descobrir um problema no dia em que precisar.
 - [ ] **10. Você:** validar a etapa. Só então a branch entra na `main`, e o Render volta a apontar para ela.
