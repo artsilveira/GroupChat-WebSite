@@ -94,7 +94,8 @@ backend/src/main/resources/db/migration/V2__access_links.sql
 backend/src/test/java/br/com/papagaio/
   PeopleTest.java, LoginLimitTest.java, member/AccessLinkTest.java, member/LoginAttemptsTest.java
 frontend/src/
-  Layout.tsx, PeoplePage.tsx, AccessPage.tsx, Field.tsx
+  Layout.tsx, PeoplePage.tsx, Invites.tsx, NewLink.tsx, AccessPage.tsx, Field.tsx
+  useAction.ts                        ação em andamento e aviso de erro, igual em todas as telas
 docs/recuperar-administrador.sql
 
 Repositório privado papagaio-backup:
@@ -262,8 +263,8 @@ returning '/acesso#' || (select value from token) as final_do_link;
 
 **Usa:** todas as rotas anteriores.
 
-- [ ] **1. Navegação.** `Layout.tsx` põe uma barra no rodapé com Início e Pessoas, como nas maquetes, e a página atual em destaque. Estante, História e o **+** entram junto com as suas etapas. "Sair" continua no Início até existirem perfis.
-- [ ] **2. `AccessPage`**, em `/acesso`, fora do `Layout`. O código vem de `useLocation().hash`:
+- [x] **1. Navegação.** `Layout.tsx` põe uma barra no rodapé com Início e Pessoas, como nas maquetes, e a página atual em destaque. Estante, História e o **+** entram junto com as suas etapas. "Sair" continua no Início até existirem perfis.
+- [x] **2. `AccessPage`**, em `/acesso`, fora do `Layout`. O código vem de `useLocation().hash`:
   - Endereço sem código: "Abra de novo o link que você recebeu."
   - Nenhum link ou recurso de fora do site.
   - Convite: "Oi, Ana", os campos "Crie um usuário" e "Crie uma senha", com as regras escritas abaixo de cada um, e o botão "Entrar no Papagaio".
@@ -274,16 +275,16 @@ returning '/acesso#' || (select value from token) as final_do_link;
   - Usuário repetido: "Esse usuário já existe. Escolha outro."
   - Dados recusados: "Confira as regras do usuário e da senha." Pode acontecer com menos de 72 caracteres, porque cada letra com acento ocupa dois bytes.
   - Depois do 204, a própria página faz o login com o que a pessoa digitou e abre o Início com `replace`, para o código sair da barra de endereço e do botão de voltar.
-- [ ] **3. `PeoplePage`**, em `/pessoas`: os nomes, um por linha. Eles viram links quando existirem perfis. Só para o administrador:
+- [x] **3. `PeoplePage`**, em `/pessoas`: os nomes, um por linha. Eles viram links quando existirem perfis. Só para o administrador:
   - O campo "Nome" com o botão "Convidar". O link é montado com `window.location.origin`. O resultado mostra "Enviar", "Copiar link" e "Vale por 7 dias e uma vez só. Este link não aparece de novo."
   - "Convites abertos", com a validade e "Cancelar". Sem convites, o bloco não aparece.
   - Em cada pessoa, "Opções", com "Novo link de senha" e "Remover do grupo". Remover pede confirmação: "Remover Ana do grupo? Ana perde o acesso na hora. O que já publicou continua no site."
   - "Enviar" abre o compartilhamento do celular, onde está o WhatsApp. Se o navegador não tiver esse recurso, só "Copiar link" aparece.
-- [ ] **4. `LoginPage`:** no 429, "Muitas tentativas. Espere 15 minutos ou peça um link novo."
-- [ ] **5. `PageController`:** acrescentar `/pessoas` e `/acesso`. Em `PagesTest`, as duas abrem sem login com `noindex`, `no-store`, `no-referrer` e a política `default-src 'self'`.
-- [ ] **6. Cache dos arquivos.** Escrever em `PagesTest` que `/assets/**` responde com `max-age=31536000` e que `/` continua com `no-store`. Ver falhar e configurar `spring.web.resources.cache.cachecontrol.max-age=365d`. O nome de cada arquivo muda quando o conteúdo muda, então ninguém fica com uma versão velha. São cerca de 130 KB a menos em cada abertura.
-- [ ] **7. Conferir** no navegador, em 390 px, claro, escuro e só com teclado: convidar, usar o convite em outra janela, usuário repetido, link já usado, nova senha, bloqueio por tentativas, remover alguém com a página dessa pessoa aberta. Um membro comum não vê nada de administração. Do convite aberto até a entrada, nenhum pedido tem o código no endereço ou no `Referer`, e nenhum vai para fora do site.
-- [ ] **8. Commit:** `Telas de Pessoas e de acesso`.
+- [x] **4. `LoginPage`:** no 429, "Muitas tentativas. Espere 15 minutos ou peça um link novo."
+- [x] **5. `PageController`:** acrescentar `/pessoas` e `/acesso`. Em `PagesTest`, as duas abrem sem login com `noindex`, `no-store`, `no-referrer` e a política `default-src 'self'`.
+- [x] **6. Cache dos arquivos.** Escrever em `PagesTest` que `/assets/**` responde com `max-age=31536000` e que `/` continua com `no-store`. Ver falhar e configurar `spring.web.resources.cache.cachecontrol.max-age=365d`. O nome de cada arquivo muda quando o conteúdo muda, então ninguém fica com uma versão velha. São cerca de 130 KB a menos em cada abertura.
+- [x] **7. Conferir** no navegador, em 390 px, claro, escuro e só com teclado: convidar, usar o convite em outra janela, usuário repetido, link já usado, nova senha, bloqueio por tentativas, remover alguém com a página dessa pessoa aberta. Um membro comum não vê nada de administração. Do convite aberto até a entrada, nenhum pedido tem o código no endereço ou no `Referer`, e nenhum vai para fora do site.
+- [x] **8. Commit:** `Telas de Pessoas e de acesso`.
 
 ### Tarefa 5: Backup e restauração
 

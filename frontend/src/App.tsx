@@ -1,13 +1,20 @@
 import { BrowserRouter, Route, Routes } from 'react-router';
+import { AccessPage } from './AccessPage';
 import { HomePage } from './HomePage';
+import { Layout } from './Layout';
 import { LoginPage } from './LoginPage';
+import { PeoplePage } from './PeoplePage';
 
 export function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<HomePage />} />
+        <Route element={<Layout />}>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/pessoas" element={<PeoplePage />} />
+        </Route>
         <Route path="/entrar" element={<LoginPage />} />
+        <Route path="/acesso" element={<AccessPage />} />
       </Routes>
     </BrowserRouter>
   );

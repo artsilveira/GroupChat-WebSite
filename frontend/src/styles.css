@@ -42,3 +42,18 @@
     outline-offset: 2px;
   }
 }
+
+@layer components {
+  /* O amarelo é só para a ação principal da tela. */
+  .button-main {
+    @apply cursor-pointer rounded-xl bg-accent px-4 py-3 font-semibold text-on-accent disabled:opacity-70;
+  }
+
+  .button-plain {
+    @apply cursor-pointer rounded-xl border border-muted px-4 py-3 font-semibold disabled:opacity-70;
+  }
+
+  .button-link {
+    @apply shrink-0 cursor-pointer py-2 font-semibold underline decoration-muted underline-offset-4 disabled:opacity-70;
+  }
+}

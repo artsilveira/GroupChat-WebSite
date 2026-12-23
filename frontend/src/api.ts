@@ -1,19 +1,35 @@
 const LOGIN_PATH = '/api/login';
 
 export async function get<T>(path: string): Promise<T> {
-  const response = await send(path);
-  if (!response.ok) {
-    throw new Error(`${path} respondeu ${response.status}`);
-  }
+  return readJson(path, await send(path));
+}
+
+/** Para quem precisa tratar cada resposta. Se só o resultado importa, use `create`. */
+export function post(path: string, body?: URLSearchParams): Promise<Response> {
+  return change('POST', path, body);
+}
+
+export async function create<T>(path: string, body?: URLSearchParams): Promise<T> {
+  return readJson(path, await post(path, body));
+}
+
+export async function remove(path: string): Promise<void> {
+  requireOk(path, await change('DELETE', path));
+}
+
+async function change(method: string, path: string, body?: URLSearchParams): Promise<Response> {
+  return send(path, { method, headers: { 'X-XSRF-TOKEN': await csrfToken() }, body });
+}
+
+async function readJson<T>(path: string, response: Response): Promise<T> {
+  requireOk(path, response);
   return response.json();
 }
 
-export async function post(path: string, body?: URLSearchParams): Promise<Response> {
-  return send(path, {
-    method: 'POST',
-    headers: { 'X-XSRF-TOKEN': await csrfToken() },
-    body,
-  });
+function requireOk(path: string, response: Response) {
+  if (!response.ok) {
+    throw new Error(`${path} respondeu ${response.status}`);
+  }
 }
 
 async function send(path: string, options?: RequestInit): Promise<Response> {
@@ -26,7 +42,7 @@ async function send(path: string, options?: RequestInit): Promise<Response> {
   return response;
 }
 
-/** O servidor só aceita um POST que devolva, no cabeçalho, o valor deste cookie. */
+/** O servidor só aceita uma mudança que devolva, no cabeçalho, o valor deste cookie. */
 async function csrfToken(): Promise<string> {
   if (!readCsrfCookie()) {
     await fetch('/api/csrf');
