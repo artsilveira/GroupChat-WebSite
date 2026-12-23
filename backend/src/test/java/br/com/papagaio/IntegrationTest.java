@@ -6,13 +6,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** Sobe a aplicação inteira com um PostgreSQL de verdade, compartilhado por todas as classes de teste. */
 @SpringBootTest(properties = {"ADMIN_USERNAME=", "ADMIN_PASSWORD="})
-@AutoConfigureMockMvc
+// Sem a impressão das falhas, que mostraria a senha enviada e confundiria os testes de vazamento.
+@AutoConfigureMockMvc(print = MockMvcPrint.NONE)
 public abstract class IntegrationTest {
     @ServiceConnection
     protected static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
