@@ -1,0 +1,270 @@
+# Etapa 2: Membros, convites e backup
+
+Status: aguardando aprovação · 23/12/2026
+
+**Objetivo:** convidar alguém pelo WhatsApp, ver a pessoa em Pessoas e ter um backup diário que já foi restaurado com sucesso.
+
+**Arquitetura:** convite e nova senha são a mesma coisa por dentro: um link secreto, de uso único, gerado pelo administrador. O backup roda fora do site, em um repositório privado do GitHub que copia o banco, criptografa e guarda por 30 dias.
+
+**Stack:** a da [etapa 1](etapa-1.md), sem dependência nova no site. O backup usa `pg_dump` e [age](https://github.com/FiloSottile/age), que criptografa arquivos.
+
+**Referências:** [plano.md](../plano.md), [concepcao.md](../concepcao.md), [arquitetura.md](../arquitetura.md), [identidade.md](../identidade.md)
+
+## Para você decidir na revisão
+
+O que os documentos aprovados não diziam, e o que escolhi:
+
+| Decisão | Escolha | Por quê |
+|---|---|---|
+| Validade dos links | 7 dias, uma vez só | Dá tempo para quem demora a abrir. Um link novo de senha cancela o anterior |
+| Nome que aparece no site | Você escreve ao convidar | A pessoa só cria usuário e senha, com um campo a menos |
+| Senha dos membros | Pelo menos 8 caracteres | Com o limite de tentativas, é suficiente. `ADMIN_PASSWORD` continua com 12 |
+| Usuário | De 2 a 30 letras sem acento, números, ponto, hífen ou sublinhado | Evita que "João" e "joao" virem uma dúvida na hora de entrar |
+| Limite de tentativas | 5 erros no mesmo usuário fazem esperar até 15 minutos | Quem já está conectado não é afetado |
+| Sua recuperação de acesso | Um comando no painel do Neon gera o seu link | Só quem já controla o banco consegue usar, e não cria uma porta nova no site |
+
+## Regras que valem para todas as tarefas
+
+As da etapa 1 continuam: nenhum cartão, código em inglês, textos em português, `JdbcClient`, nenhuma senha no Git. Além delas:
+
+- O código do link nunca é guardado. O banco tem só o SHA-256 dele, então um backup vazado não dá acesso a ninguém.
+- Senhas e códigos de link não aparecem em registros, exceções ou respostas de erro.
+- Tudo em `/api/admin/**` exige um administrador, em uma regra só no `SecurityConfig`, consultada no banco a cada pedido. Uma rota nova não tem como ficar aberta por esquecimento.
+- Abrir um link não o gasta, porque o WhatsApp visita o endereço antes da pessoa, para montar a prévia.
+
+## Como funciona
+
+**Convidar.** Em Pessoas, você escreve "Ana" e o site mostra o link uma única vez, com "Enviar" e "Copiar link". Ana abre, lê os dois avisos, cria usuário e senha e já entra conectada.
+
+**Nova senha.** Você toca em "Novo link de senha" na linha da Ana. Ela abre, vê o próprio usuário e cria outra senha. Todas as sessões antigas dela caem.
+
+**Alguém sai.** Você toca em "Remover do grupo" e confirma. A pessoa perde o acesso na hora e some de Pessoas. A linha dela continua em `members`, com a data de saída, para o conteúdo das próximas etapas manter o nome.
+
+**Você esquece a senha.** Você executa `docs/recuperar-administrador.sql` no SQL Editor do Neon. O resultado é um link válido por uma hora, que abre a mesma página de nova senha.
+
+## Situações fáceis de esquecer
+
+| Situação | O que deve acontecer | Tarefa |
+|---|---|---|
+| O WhatsApp abre o link para montar a prévia | O link continua valendo | 1 |
+| O mesmo convite é usado em dois aparelhos ao mesmo tempo | Nasce uma conta só | 1 |
+| O usuário escolhido já existe | Aviso para escolher outro, e o convite continua valendo | 1 |
+| Quem esqueceu a senha errou até ser bloqueado | O link novo também libera a entrada | 3 |
+| Muitas tentativas chegam juntas para driblar a contagem | O limite vale mesmo assim | 3 |
+| A cópia do banco falha no meio | Nada é guardado, e o GitHub avisa por e-mail | 5 |
+
+## Arquivos
+
+```
+backend/src/main/java/br/com/papagaio/
+  member/AccessLink.java              convite ou link de nova senha
+  member/AccessLinkRepository.java    SQL dos links
+  member/AccessLinkService.java       gera, confere e usa um link
+  member/AccessLinkController.java    rotas de quem recebe o link, sem login
+  member/AdminController.java         rotas do administrador
+  member/MembersController.java       lista de Pessoas
+  member/LoginAttempts.java           contagem de tentativas, em memória
+  member/PasswordRule.java            tamanho aceito, extraído de FirstAdmin
+  security/LoginLimitFilter.java      recusa o login de quem passou do limite
+  (mudam: MemberRepository, FirstAdmin, SecurityConfig, PageController)
+backend/src/main/resources/db/migration/V2__access_links.sql
+backend/src/test/java/br/com/papagaio/
+  AccessLinkTest.java, PeopleTest.java, LoginLimitTest.java, member/LoginAttemptsTest.java
+frontend/src/
+  Layout.tsx, PeoplePage.tsx, AccessPage.tsx, Field.tsx
+docs/recuperar-administrador.sql
+
+Repositório privado papagaio-backup:
+  .github/workflows/backup.yml, restaurar.ps1, README.md
+```
+
+---
+
+### Tarefa 1: Links de acesso
+
+**Entrega para as próximas:**
+
+```sql
+alter table members add column left_at timestamptz;
+
+create table access_links (
+    id uuid primary key default gen_random_uuid(),
+    group_id uuid not null references groups (id),
+    -- Um convite tem o nome de quem foi convidado. Um link de nova senha tem o membro.
+    member_id uuid unique references members (id) on delete cascade,
+    invited_name text,
+    token_hash text not null unique,
+    expires_at timestamptz not null,
+    check ((member_id is null) <> (invited_name is null))
+);
+```
+
+| Rota, sem login | Resposta |
+|---|---|
+| `GET /api/access-links/{token}` | 200 com `{"name": "Ana", "username": null}`, ou 404. `username` só vem preenchido em nova senha |
+| `POST /api/access-links/{token}`, formulário com `username` e `password` | 204; 400 se quebrar uma regra; 404 se o link não vale; 409 se o usuário já existe |
+
+- `AccessLinkService.invite(UUID groupId, String name): String`, que devolve o código
+- `AccessLinkService.newPassword(Member member): String`, que troca o link anterior do membro
+- `AccessLinkService.use(String token, String username, String password): void`
+- `PasswordRule.accepts(String password, int minCharacters): boolean`, com o máximo de 72 bytes do BCrypt
+
+- [ ] **1. Escrever `AccessLinkTest`:**
+
+| Teste | Confere |
+|---|---|
+| `inviteCreatesAMember` | 204, o login funciona, `displayName` é o nome do convite e `admin` é falso |
+| `linkWorksOnlyOnce` | o segundo `POST` dá 404 e existe um membro novo só |
+| `openingTheLinkDoesNotSpendIt` | dois `GET` e depois o `POST` dá 204 |
+| `simultaneousUsesCreateOneMember` | dois `POST` ao mesmo tempo, com usuários diferentes: um 204, um 404 e um membro novo |
+| `takenUsernameKeepsTheLink` | `" ARTHUR"` dá 409, e em seguida `ana` dá 204 |
+| `expiredAndUnknownLinksLookTheSame` | 404 com o mesmo corpo, no `GET` e no `POST` |
+| `invalidCredentialsAreRefused` | 400 para senha de 7 caracteres, senha de 73 bytes e os usuários `a`, `joão` e `ana maria`. O link continua valendo |
+| `newPasswordEndsEverySession` | o cookie antigo e a senha antiga dão 401, e a senha nova entra |
+| `newPasswordChangesOnlyThePassword` | `username` enviado no formulário é ignorado; usuário, nome e `admin` não mudam |
+| `newLinkReplacesThePrevious` | o primeiro link de senha passa a dar 404 |
+| `databaseStoresOnlyTheHash` | nenhuma coluna de `access_links` contém o código |
+| `secretsNeverLeak` | com o pedido recusado e com o banco falhando, senha e código não aparecem na resposta nem nos registros |
+| `administratorRecoversAccess` | executa o arquivo `docs/recuperar-administrador.sql` como está, usa o link devolvido e entra com a senha nova |
+
+- [ ] **2. Rodar** `./mvnw test`. Esperado: os testes novos falham.
+- [ ] **3. Implementar.** O código tem 32 bytes de `SecureRandom`, em Base64 para endereços. Em `use`, a ordem importa:
+  1. Conferir se o link vale, antes do hash da senha, que é lento e não pode ser gasto com links inventados.
+  2. Calcular o hash fora da transação, como em `FirstAdmin`.
+  3. Em uma transação, `delete from access_links where token_hash = ... and expires_at > now() returning ...`. Quem não apagar nenhuma linha recebe 404. É isso que impede o uso duplo.
+  4. Na mesma transação, criar o membro, ou trocar a senha e apagar as linhas dele em `spring_session`. Um usuário repetido desfaz tudo, e o link volta a valer.
+- [ ] **4. Escrever `docs/recuperar-administrador.sql`**, já testado em um PostgreSQL 18:
+
+```sql
+with token as (select replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '') as value)
+insert into access_links (group_id, member_id, token_hash, expires_at)
+select group_id, id, encode(sha256(value::bytea), 'hex'), now() + interval '1 hour'
+from members, token
+where admin and left_at is null
+on conflict (member_id) do update set token_hash = excluded.token_hash, expires_at = excluded.expires_at
+returning 'https://papagaio.onrender.com/acesso/' || (select value from token) as link;
+```
+
+- [ ] **5. Rodar** `./mvnw test`. Esperado: todos passam. Commit: `Convites e links de nova senha`.
+
+### Tarefa 2: Pessoas e administração
+
+**Usa:** `AccessLinkService`, da tarefa 1.
+
+**Entrega para as próximas:**
+
+| Rota | Resposta |
+|---|---|
+| `GET /api/members` | 200 com `[{"id", "displayName", "admin"}]`, em ordem alfabética |
+| `GET /api/admin/invites` | 200 com `[{"id", "name", "expiresAt"}]`, incluindo os vencidos |
+| `POST /api/admin/invites`, formulário com `name` | 200 com `{"token": "..."}`; 400 sem nome ou com mais de 40 caracteres |
+| `DELETE /api/admin/invites/{id}` | 204 |
+| `POST /api/admin/members/{id}/new-password` | 200 com `{"token": "..."}` |
+| `DELETE /api/admin/members/{id}` | 204; 409 se for a própria conta |
+
+- [ ] **1. Escrever `PeopleTest`:**
+
+| Teste | Confere |
+|---|---|
+| `listShowsActiveMembersInOrder` | "Álvaro", "bia" e "Caio" nessa ordem, apesar do acento e da minúscula. Sem quem saiu e sem convites abertos |
+| `listShowsNoPrivateData` | cada item tem só `id`, `displayName` e `admin` |
+| `adminRoutesRefuseEveryoneElse` | cada rota de `/api/admin` dá 403 para um membro comum e 401 sem login |
+| `removedMemberLosesAccess` | a sessão e o login dão 401, o link de senha pendente dá 404, e a linha continua em `members` com `left_at` |
+| `adminCannotRemoveTheOwnAccount` | 409, e o administrador continua conectado |
+| `cancelledInviteStopsWorking` | o link dá 404 |
+
+- [ ] **2. Rodar e ver falhar.** Depois, implementar. `findByUsername` e `findById` passam a ignorar quem tem `left_at`. Remover grava `left_at` e apaga as sessões e o link da pessoa, em uma transação.
+- [ ] **3. Rodar** `./mvnw test`. Esperado: todos passam. Commit: `Pessoas e rotas do administrador`.
+
+### Tarefa 3: Limite de tentativas
+
+**Entrega para as próximas:** `POST /api/login` responde 429 para quem passou do limite.
+
+- `LoginAttempts(Clock clock)`, com `boolean register(String username)`, que conta a tentativa e devolve se ela é permitida, e `void clear(String username)`
+
+- [ ] **1. Escrever `LoginAttemptsTest`**, sem banco e com relógio controlado: a sexta tentativa é recusada; depois de 15 minutos da primeira, a contagem recomeça; `" Arthur"` e `ARTHUR` contam juntos; no máximo 1.000 usuários ficam na memória, e os mais antigos saem primeiro.
+- [ ] **2. Escrever `LoginLimitTest`:**
+
+| Teste | Confere |
+|---|---|
+| `fiveMistakesBlockTheUser` | cinco 401 e, na sexta, 429 até com a senha certa |
+| `unknownUserIsBlockedToo` | mesmo comportamento, para não revelar quem existe |
+| `otherMembersAndOpenSessionsAreNotAffected` | outro membro entra, e a sessão já aberta de quem foi bloqueado continua com 200 |
+| `successClearsTheCount` | quatro erros, um acerto e mais quatro erros não bloqueiam |
+| `databaseFailureDoesNotCount` | cinco 503 seguidos não bloqueiam |
+| `simultaneousAttemptsRespectTheLimit` | de vinte tentativas ao mesmo tempo, no máximo cinco recebem 401 |
+| `newPasswordUnblocks` | depois de usar um link de nova senha, o login dá 204 |
+
+- [ ] **3. Rodar e ver falhar.** Depois, implementar `LoginLimitFilter`, colocado logo antes do filtro de login do Spring. Ele conta **antes** de conferir a senha, para tentativas simultâneas não escaparem, e limpa a contagem se a resposta não for 401. `AccessLinkService.use` também limpa a do usuário que acabou de criar a senha. O filtro é criado dentro do `SecurityConfig`, sem `@Component`, senão o Spring Boot também o executaria fora da ordem.
+- [ ] **4. Em `IntegrationTest`**, limpar a contagem do usuário `arthur` antes de cada teste, porque a aplicação é compartilhada entre eles.
+- [ ] **5. Rodar** `./mvnw test`. Esperado: todos passam. Commit: `Limite de tentativas de login`.
+
+**Por que em memória:** guardar no banco faria um ataque manter o Neon acordado até esgotar o mês. Como só existe um servidor, a memória basta. Um reinício zera a contagem, o que é aceitável.
+
+**Por que não por endereço de rede:** esse endereço chega em um cabeçalho que quem ataca pode conseguir forjar, e os amigos podem estar na mesma rede.
+
+### Tarefa 4: Telas
+
+**Usa:** todas as rotas anteriores.
+
+- [ ] **1. Navegação.** `Layout.tsx` põe uma barra no rodapé com Início e Pessoas, como nas maquetes, e a página atual em destaque. Estante, História e o **+** entram junto com as suas etapas. "Sair" continua no Início até existirem perfis.
+- [ ] **2. `AccessPage`**, em `/acesso/:token`, fora do `Layout`:
+  - Convite: "Oi, Ana", os campos "Crie um usuário" e "Crie uma senha", com as regras escritas abaixo de cada um, e o botão "Entrar no Papagaio".
+  - Antes do botão, os dois avisos: "**Votos secretos** não aparecem para ninguém no site, mas quem administra o banco de dados conseguiria ver." e "**O que você apagar** some do site na hora, mas continua nos backups por até 30 dias, ou mais nas cópias mensais."
+  - Nova senha: "Oi, Ana. Seu usuário é **ana**.", o campo "Crie uma senha nova" e o botão "Salvar e entrar".
+  - Link inválido: "Este link não vale mais. Peça outro a quem te enviou."
+  - Usuário repetido: "Esse usuário já existe. Escolha outro."
+  - Depois do 204, a própria página faz o login com o que a pessoa digitou e abre o Início.
+- [ ] **3. `PeoplePage`**, em `/pessoas`: os nomes, um por linha. Eles viram links quando existirem perfis. Só para o administrador:
+  - O campo "Nome" com o botão "Convidar". O resultado mostra "Enviar", "Copiar link" e "Vale por 7 dias e uma vez só. Este link não aparece de novo."
+  - "Convites abertos", com a validade e "Cancelar". Sem convites, o bloco não aparece.
+  - Em cada pessoa, "Opções", com "Novo link de senha" e "Remover do grupo". Remover pede confirmação: "Remover Ana do grupo? Ana perde o acesso na hora. O que já publicou continua no site."
+  - "Enviar" abre o compartilhamento do celular, onde está o WhatsApp. Se o navegador não tiver esse recurso, só "Copiar link" aparece.
+- [ ] **4. `LoginPage`:** no 429, "Muitas tentativas. Espere 15 minutos ou peça um link novo."
+- [ ] **5. `PageController`:** acrescentar `/pessoas` e `/acesso/{token}`. Em `PagesTest`, as duas abrem sem login com `noindex`.
+- [ ] **6. Cache dos arquivos.** Escrever em `PagesTest` que `/assets/**` responde com `max-age=31536000` e que `/` continua com `no-store`. Ver falhar e configurar `spring.web.resources.cache.cachecontrol.max-age=365d`. O nome de cada arquivo muda quando o conteúdo muda, então ninguém fica com uma versão velha. São cerca de 130 KB a menos em cada abertura.
+- [ ] **7. Conferir** no navegador, em 390 px, claro, escuro e só com teclado: convidar, usar o convite em outra janela, usuário repetido, link já usado, nova senha, bloqueio por tentativas, remover alguém com a página dessa pessoa aberta. Um membro comum não vê nada de administração.
+- [ ] **8. Commit:** `Telas de Pessoas e de acesso`.
+
+### Tarefa 5: Backup e restauração
+
+Fica pronta e testada antes de a etapa 2 ser publicada. Os passos marcados com **você** dependem das suas contas ou da sua chave.
+
+- [ ] **1. Escrever `backup.yml`**, com estas escolhas:
+
+| Escolha | Motivo |
+|---|---|
+| Todo dia às 5h17, no horário de Brasília, e também por botão | O GitHub atrasa ou descarta tarefas marcadas para a hora cheia |
+| `pg_dump` da imagem `postgres:18-alpine` | A versão precisa ser igual à do Neon |
+| Sem os dados de `spring_session` | Sessões não são conteúdo. Depois de restaurar, todos só entram de novo |
+| Criptografia com a chave **pública** | O GitHub consegue criptografar, mas não abrir |
+| `shell: bash` | Faz uma cópia que falhou no meio parar tudo, em vez de ser guardada pela metade |
+| Arquivo guardado por 30 dias, apagado pelo GitHub | É o prazo aprovado, sem limpeza para manter |
+
+- [ ] **2. Escrever `restaurar.ps1`.** Recebe o arquivo e a chave, abre a criptografia, restaura em um banco vazio do Docker e mostra quantos membros existem. Só precisa do Docker.
+- [ ] **3. Ensaiar com dados de teste:** copiar um banco com três membros, criptografar, restaurar em outro vazio, abrir o site nele e entrar com a senha de antes. Conferir também que uma senha errada do banco faz o backup falhar sem deixar arquivo.
+- [ ] **4. Você:** criar no GitHub o repositório `papagaio-backup`, **privado**.
+- [ ] **5. Você:** gerar a chave com o comando do README, em um terminal seu. Guarde a parte secreta em dois lugares fora do GitHub e **não a cole na conversa**. Sem ela, nenhum backup abre. Só a parte pública, que começa com `age1`, vai para o `backup.yml`.
+- [ ] **6. Você:** cadastrar os dados da conexão direta do Neon como segredos do repositório: `PGHOST`, `PGDATABASE`, `PGUSER` e `PGPASSWORD`. Conferir também, nas notificações da sua conta, que o e-mail de falha do Actions está ligado.
+- [ ] **7. Você:** rodar o backup pelo botão, baixar o arquivo e executar `restaurar.ps1`. Depois, abrir o site no banco restaurado e entrar com a sua senha. **A etapa 3 não começa sem isso.**
+- [ ] **8. Conferir** no dia seguinte que o backup rodou sozinho.
+
+O README do repositório também explica a recuperação de verdade: restaurar em um banco novo do Neon e trocar as variáveis `SPRING_DATASOURCE_*` no Render.
+
+**Custo:** cerca de um minuto por noite e alguns KB por arquivo, muito abaixo do que o GitHub inclui de graça. Sem cartão na conta, passar do limite só interrompe o backup. Se a sua conta tiver um, o limite de gasto precisa ficar em zero.
+
+### Tarefa 6: Publicar e validar
+
+- [ ] **1. Revisar** o código da branch para simplificar e fazer uma revisão de segurança das mudanças, porque a etapa mexe em login, senhas e permissões. Corrigir o que for importante antes de publicar.
+- [ ] **2. Atualizar** o `README.md`, com a recuperação do administrador e o repositório de backup, e tirar de "Em aberto", na arquitetura, o nome e o tempo de inicialização, já resolvidos.
+- [ ] **3. Medir a imagem** com 0,1 CPU e 512 MB, como na etapa 1. O pico de memória fica abaixo de 300 MB, e o início, abaixo de 90 segundos.
+- [ ] **4. Você:** com um backup recente guardado, apontar o serviço do Render para a branch `etapa-2-membros`, em Settings.
+- [ ] **5. Você:** pelo celular, convidar uma pessoa pelo WhatsApp e ver o nome dela em Pessoas. Gerar um link de nova senha para ela. Executar a recuperação do administrador uma vez, para não descobrir um problema no dia em que precisar.
+- [ ] **6. Você:** validar a etapa. Só então a branch entra na `main`, e o Render volta a apontar para ela.
+
+## Fora desta etapa
+
+- **Trocar a própria senha** estando conectado. Um link de nova senha resolve até existirem perfis, na etapa 7.
+- **Trazer de volta quem saiu.** Nada se perde, porque a conta só fica desativada. Se acontecer, criamos o caminho.
+- **Voltar para a página que a pessoa queria** depois do login. Entra com os links de enquete, na etapa 3.
+- **Perfis, foto, prévia por página, ping e cópia mensal das fotos**, cada um na sua etapa.
