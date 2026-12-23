@@ -35,11 +35,14 @@ class LoginLimitFilter extends OncePerRequestFilter {
             response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
             return;
         }
-        chain.doFilter(request, response);
-        if (response.getStatus() != HttpStatus.UNAUTHORIZED.value()) {
-            // Só desconta esta. Se perdoasse as anteriores, bastaria provocar uma falha, ou entrar na própria conta,
-            // para ganhar mais palpites.
-            attempts.undo(address);
+        try {
+            chain.doFilter(request, response);
+        } finally {
+            if (response.getStatus() != HttpStatus.UNAUTHORIZED.value()) {
+                // Só desconta esta. Se perdoasse as anteriores, bastaria provocar uma falha, ou entrar na própria
+                // conta, para ganhar mais palpites.
+                attempts.undo(address);
+            }
         }
     }
 }

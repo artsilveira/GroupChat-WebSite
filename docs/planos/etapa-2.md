@@ -243,6 +243,7 @@ A primeira versão contava por usuário. A revisão de segurança mostrou que qu
 | `successDoesNotForgiveMistakes` | nove erros, um acerto e mais um erro bloqueiam |
 | `emptyPasswordCountsToo` | dez senhas vazias e, na próxima tentativa, 429 |
 | `databaseFailureDoesNotCount` | depois de nove erros, cinco 503 seguidos não bloqueiam, mas também não perdoam os erros |
+| `sessionFailureDoesNotCount` | o mesmo quando o navegador tem um cookie antigo e a falha acontece ao buscar a sessão |
 | `simultaneousAttemptsRespectTheLimit` | de trinta tentativas ao mesmo tempo, só dez recebem 401 |
 | `newPasswordUnblocks` | depois de usar um link de nova senha, o login dá 204 |
 | `lookalikeNamesAreNotTheSameUser` | `caİo` não entra como `caio`, porque a conversão para minúsculas é feita só no Java |

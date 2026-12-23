@@ -1,6 +1,7 @@
 package br.com.papagaio;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatException;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.jayway.jsonpath.JsonPath;
@@ -133,6 +134,24 @@ class LoginLimitTest extends IntegrationTest {
             }
         } finally {
             jdbc.sql("alter table members_away rename to members").update();
+        }
+
+        assertThat(mistakes(2)).containsExactly(401, 429);
+    }
+
+    /** Com um cookie no navegador, a falha vem antes, ao buscar a sessão, e vira uma exceção em vez de 503. */
+    @Test
+    void sessionFailureDoesNotCount() throws Exception {
+        Cookie session = login("arthur", PASSWORD).getCookie("session");
+        mistakes(9);
+
+        jdbc.sql("alter table spring_session rename to sessions_away").update();
+        try {
+            for (int i = 0; i < 5; i++) {
+                assertThatException().isThrownBy(() -> send(mistake().cookie(session)));
+            }
+        } finally {
+            jdbc.sql("alter table sessions_away rename to spring_session").update();
         }
 
         assertThat(mistakes(2)).containsExactly(401, 429);
