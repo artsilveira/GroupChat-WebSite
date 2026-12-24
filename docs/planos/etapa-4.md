@@ -287,19 +287,19 @@ alter table polls
 
 ### Tarefa 4: Prévia e telas
 
-- [ ] **1. Prévia.** Em `PagesTest`: "Quem disse isso?" mostra só essa pergunta, aberta ou encerrada, sem a frase, os nomes nem o contexto. `/frases/{id}` mostra "Uma frase no Papagaio" e é igual para frase guardada, frase ainda escondida e código inventado. As páginas novas abrem sem login, como as outras.
-- [ ] **2. `CreatePage`**, em `/criar`, que o **+** passa a abrir: "Frase" e "Enquete".
-- [ ] **3. `QuoteForm`**, em `/frases/nova`:
+- [x] **1. Prévia.** Em `PagesTest`: "Quem disse isso?" mostra só essa pergunta, aberta ou encerrada, sem a frase, os nomes nem o contexto. `/frases/{id}` mostra "Uma frase no Papagaio" e é igual para frase guardada, frase ainda escondida e código inventado. As páginas novas abrem sem login, como as outras.
+- [x] **2. `CreatePage`**, em `/criar`, que o **+** passa a abrir: "Frase" e "Enquete".
+- [x] **3. `QuoteForm`**, em `/frases/nova`:
   - A frase, quem disse e a escolha entre "Guardar" e "Perguntar ao grupo".
   - "Perguntar ao grupo" mostra "Escolha outras duas pessoas". Antes de criar, uma linha confirma: "A resposta certa é Caio. Depois de criar, ninguém mais vê, nem você."
   - Contexto e data ficam recolhidos. Ao perguntar, avisam: "Só aparece depois da resposta."
   - Em `PollForm`, "Quem disse isso?" é a terceira opção de tipo e leva a esta tela.
-- [ ] **4. `Quote` e `QuotePage`**, em `/frases/{id}`: a frase com a letra das pessoas, quem disse, data, contexto, resultado, reações, quem guardou e "Enviar". Para quem pode, "Apagar de vez", com a confirmação "A frase some do site inteiro, com as reações." Se veio de uma pergunta, acrescenta "e a votação".
-- [ ] **5. `Poll` e `PollPage`:** a frase aparece abaixo de "Quem disse isso?", com o aviso sobre os votos. Encerrada, a página leva para a da frase. A enquete comum encerrada ganha "Guardar na História", que depois mostra quem guardou.
-- [ ] **6. `HistoryPage`**, em `/historia`: uma linha por item, agrupada por ano. "Quem do grupo?" mostra os mais votados com os totais.
-- [ ] **7. `HomePage` e `Layout`:** os três blocos, e a barra com Início, História, **+** e Pessoas.
-- [ ] **8. Conferir** no navegador, em 390 px, claro, escuro e só com teclado: os dois caminhos de criar, reagir, trocar e tirar, revelar, apagar, guardar e desfazer, frase de 300 caracteres sem espaços e as mensagens de erro. No painel de rede, uma pergunta aberta não traz a resposta.
-- [ ] **9. Rodar** `npm test`, `npm run build` e `./mvnw test`. Esperado: passam. Commit: `Telas das frases e da História`.
+- [x] **4. `Quote` e `QuotePage`**, em `/frases/{id}`: a frase com a letra das pessoas, quem disse, data, contexto, resultado, reações, quem guardou e "Enviar". Para quem pode, "Apagar de vez", com a confirmação "A frase some do site inteiro, com as reações." Se veio de uma pergunta, acrescenta "e a votação".
+- [x] **5. `Poll` e `PollPage`:** a frase aparece abaixo de "Quem disse isso?", com o aviso sobre os votos. Encerrada, a página leva para a da frase. A enquete comum encerrada ganha "Guardar na História", que depois mostra quem guardou.
+- [x] **6. `HistoryPage`**, em `/historia`: uma linha por item, agrupada por ano. "Quem do grupo?" mostra os mais votados com os totais.
+- [x] **7. `HomePage` e `Layout`:** os três blocos, e a barra com Início, História, **+** e Pessoas.
+- [x] **8. Conferir** no navegador, em 390 px, claro, escuro e só com teclado: os dois caminhos de criar, reagir, trocar e tirar, revelar, apagar, guardar e desfazer, frase de 300 caracteres sem espaços e as mensagens de erro. No painel de rede, uma pergunta aberta não traz a resposta.
+- [x] **9. Rodar** `npm test`, `npm run build` e `./mvnw test`. Esperado: passam. Commit: `Telas das frases e da História`.
 
 Os testes de tela continuam só no login, como combinado na etapa 3.
 

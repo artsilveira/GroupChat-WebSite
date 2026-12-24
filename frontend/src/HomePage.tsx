@@ -1,9 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useOutletContext } from 'react-router';
+import { useNavigate, useOutletContext } from 'react-router';
 import { get, post } from './api';
+import type { Item } from './HistoryPage';
 import { GONE, LOAD_FAILED, type Me } from './Layout';
+import { Line, Lines } from './Lines';
 import { describeResult, Poll, type PollData } from './Poll';
+import { describeHits, type QuoteData, yearOf } from './Quote';
 import { useAction } from './useAction';
+
+/** O que o servidor põe em cada bloco. Um item nunca vem em dois. */
+export type Home = { withYou: QuoteData[]; open: PollData[]; news: Item[] };
 
 const LOGOUT_FAILED = 'Não deu para sair agora. Tente de novo.';
 
@@ -31,84 +37,127 @@ export function HomePage() {
       <p role="alert" className="mt-4 empty:hidden">
         {error}
       </p>
-      <Polls />
+      <Blocks />
     </>
   );
 }
 
-function Polls() {
-  const [polls, setPolls] = useState<PollData[]>([]);
+function Blocks() {
+  const [home, setHome] = useState<Home>({ withYou: [], open: [], news: [] });
   /** Escolhida ao abrir a página. Depois do voto ela continua no lugar, para a tela não mudar debaixo do dedo. */
   const [featuredId, setFeaturedId] = useState<string>();
   const [error, setError] = useState('');
 
   async function load() {
-    const recent = await get<PollData[]>('/api/polls');
-    setPolls(recent);
-    return recent;
+    const latest = await get<Home>('/api/home');
+    setHome(latest);
+    return latest;
   }
 
   useEffect(() => {
     load()
-      .then((recent) => setFeaturedId(recent.find((poll) => poll.open && !poll.myOption)?.id))
+      .then(({ open }) => setFeaturedId(open.find((poll) => !poll.myOption)?.id))
       .catch(() => setError(LOAD_FAILED));
   }, []);
 
+  const { withYou, open, news } = home;
+  const featured = findPoll(home, featuredId);
+
   async function reload() {
     try {
-      const recent = await load();
-      setError(recent.some((poll) => poll.id === featuredId) ? '' : GONE);
+      const latest = await load();
+      const { quote } = featured ?? {};
+      // Encerrada, "Quem disse isso?" some daqui e aparece como frase.
+      const revealed = [...latest.withYou, ...latest.news.map((item) => item.quote)].some(
+        (other) => other && other.text === quote,
+      );
+      const missing = revealed ? 'A enquete já encerrou.' : GONE;
+      setError(findPoll(latest, featuredId) ? '' : missing);
     } catch {
       // O voto já foi guardado, então o aviso não pode ser o de voto que falhou.
       setError(LOAD_FAILED);
     }
   }
 
-  const featured = polls.find((poll) => poll.id === featuredId);
-  const others = polls.filter((poll) => poll !== featured);
-  const open = others.filter((poll) => poll.open);
-  const closed = others.filter((poll) => !poll.open);
+  const otherOpen = open.filter((poll) => poll !== featured);
+  const otherNews = news.filter(({ poll }) => !poll || poll !== featured);
 
   return (
     <>
       <p role="alert" className="mt-4 empty:hidden">
         {error}
       </p>
-      {(featured || open.length > 0) && (
+      {withYou.length > 0 && (
+        <section className="mt-8">
+          <h2 className="mb-1 text-lg font-semibold">Com você</h2>
+          <Lines>
+            {withYou.map((quote) => (
+              <Line key={quote.id} to={`/frases/${quote.id}`} quote={quote.text}>
+                {quote.result
+                  ? `${quote.keptBy} perguntou quem disse, e era você`
+                  : `${quote.keptBy} guardou uma frase sua`}
+              </Line>
+            ))}
+          </Lines>
+        </section>
+      )}
+      {(featured || otherOpen.length > 0) && (
         <section className="mt-8">
           <h2 className="mb-3 text-lg font-semibold">Aberto agora</h2>
           {featured && <Poll poll={featured} heading="h3" onChange={reload} />}
-          <PollLines polls={open} describe={describeVote} />
+          <Lines>
+            {otherOpen.map((poll) => (
+              <Line
+                key={poll.id}
+                to={`/enquetes/${poll.id}`}
+                title={poll.question}
+                quote={poll.quote}
+              >
+                {describeVote(poll)}
+              </Line>
+            ))}
+          </Lines>
         </section>
       )}
-      {closed.length > 0 && (
+      {otherNews.length > 0 && (
         <section className="mt-8">
           <h2 className="mb-1 text-lg font-semibold">Novidades</h2>
-          <PollLines polls={closed} describe={describeResult} />
+          <Lines>
+            {otherNews.map(({ quote, poll }) =>
+              quote ? (
+                <Line key={quote.id} to={`/frases/${quote.id}`} quote={quote.text}>
+                  {describeNews(quote)}
+                </Line>
+              ) : (
+                <Line key={poll!.id} to={`/enquetes/${poll!.id}`} title={poll!.question}>
+                  {describeResult(poll!)}
+                  {poll!.keptBy && `. ${poll!.keptBy} guardou na História`}
+                </Line>
+              ),
+            )}
+          </Lines>
         </section>
       )}
     </>
   );
 }
 
-type LinesProps = { polls: PollData[]; describe: (poll: PollData) => string | undefined };
-
-function PollLines({ polls, describe }: LinesProps) {
-  return (
-    <ul>
-      {polls.map((poll) => (
-        <li key={poll.id} className="border-b border-line last:border-0">
-          <Link to={`/enquetes/${poll.id}`} className="block py-3 wrap-anywhere">
-            <span className="block font-medium">{poll.question}</span>
-            <span className="text-sm text-muted">{describe(poll)}</span>
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
+function findPoll({ open, news }: Home, id: string | undefined) {
+  return [...open, ...news.flatMap(({ poll }) => poll ?? [])].find((poll) => poll.id === id);
 }
 
 function describeVote(poll: PollData) {
   const mine = poll.options.find((option) => option.id === poll.myOption);
   return mine ? `Seu voto: ${mine.label}` : `${poll.author} perguntou`;
+}
+
+/** Como "Caio, em 2024. Davi guardou". Uma frase antiga guardada hoje é novidade, mas não é de hoje. */
+function describeNews(quote: QuoteData) {
+  const year = yearOf(quote);
+  const who = year === new Date().getFullYear() ? quote.saidBy : `${quote.saidBy}, em ${year}`;
+  if (!quote.result) {
+    return `${who}. ${quote.keptBy} guardou`;
+  }
+  const hits = describeHits(quote.result);
+  return hits ? `${who}. ${hits}` : who;
 }

@@ -25,7 +25,8 @@ class PagesTest extends IntegrationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-        "/", "/entrar", "/acesso", "/pessoas",
+        "/", "/entrar", "/acesso", "/pessoas", "/historia", "/criar", "/frases/nova",
+        "/frases/0b5a0f0e-3f43-4c7e-9d0b-6a1f8f0c2d11",
         "/enquetes/nova",
         "/enquetes/0b5a0f0e-3f43-4c7e-9d0b-6a1f8f0c2d11",
         "/enquetes/0b5a0f0e-3f43-4c7e-9d0b-6a1f8f0c2d11/editar",
@@ -87,6 +88,52 @@ class PagesTest extends IntegrationTest {
 
         assertThat(html).doesNotContain("<script>").contains("&lt;script&gt;");
         assertThat(previewOf(html)).contains(Map.entry("og:title", question));
+    }
+
+    @Test
+    void whoSaidPreviewNeverShowsTheQuote() throws Exception {
+        UUID poll = insertPoll("Quem disse isso?");
+        jdbc.sql("""
+                with quote as (
+                    insert into quotes (group_id, said_by, kept_by, text, context, said_on)
+                    select group_id, id, id, 'Chego em dez minutos', 'No portão', '2019-03-09' from members
+                    returning id
+                )
+                update polls set kind = 'WHO_SAID', quote_id = quote.id from quote""").update();
+
+        String whileOpen = open(get("/enquetes/" + poll));
+        jdbc.sql("update polls set closes_at = now()").update();
+
+        assertThat(open(get("/enquetes/" + poll))).isEqualTo(whileOpen)
+                .doesNotContain("Chego", "portão", "2019", "Davi", "davi");
+        assertThat(previewOf(whileOpen)).containsExactly(
+                Map.entry("og:title", "Quem disse isso?"),
+                Map.entry("og:description", "Enquete no Papagaio"),
+                Map.entry("og:url", "https://oficial.test/enquetes/" + poll));
+    }
+
+    /** A prévia é a mesma para qualquer endereço, então não confirma se a frase existe. */
+    @Test
+    void quotePreviewIsAlwaysTheSame() throws Exception {
+        UUID kept = jdbc.sql("""
+                insert into quotes (group_id, said_by, kept_by, text, said_on)
+                select group_id, id, id, 'Chego em dez minutos', '2019-03-09' from members where id = :author
+                returning id""")
+                .param("author", insertMember("Davi")).query(UUID.class).single();
+        UUID invented = UUID.randomUUID();
+
+        String html = open(get("/frases/" + kept));
+
+        assertThat(html).isEqualTo(open(get("/frases/" + invented)).replace(invented.toString(), kept.toString()));
+        assertThat(previewOf(html)).containsExactly(
+                Map.entry("og:title", "Uma frase no Papagaio"),
+                Map.entry("og:description", "Entre para ler."),
+                Map.entry("og:url", "https://oficial.test/frases/" + kept));
+    }
+
+    @Test
+    void brokenQuoteLinkOpensTheCommonPage() throws Exception {
+        assertThat(open(get("/frases/0b5a0f0e-3f43"))).isEqualTo(open(get("/")));
     }
 
     @ParameterizedTest

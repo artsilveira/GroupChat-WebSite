@@ -6,7 +6,7 @@ import { LOAD_FAILED, type Me } from './Layout';
 import { NewLink } from './NewLink';
 import { useAction } from './useAction';
 
-type Person = { id: string; displayName: string; admin: boolean };
+export type Person = { id: string; displayName: string; admin: boolean };
 
 const FAILED = 'Não deu certo agora. Tente de novo.';
 

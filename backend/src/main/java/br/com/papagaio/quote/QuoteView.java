@@ -12,7 +12,10 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-/** Uma frase já revelada, como uma pessoa a vê. {@code withYou} é a que ela disse e ainda não abriu. */
+/**
+ * Uma frase já revelada, como uma pessoa a vê. {@code mine} é a que ela guardou, e {@code withYou} a que ela disse e
+ * ainda não abriu.
+ */
 public record QuoteView(
         UUID id,
         String text,
@@ -23,6 +26,7 @@ public record QuoteView(
         LocalDate date,
         boolean yearOnly,
         Result result,
+        boolean mine,
         boolean withYou,
         boolean canDelete,
         List<Reactions> reactions,
@@ -67,12 +71,12 @@ public record QuoteView(
                         .filter(reaction -> reaction.kind() == kind).map(Reaction::person).toList()))
                 .filter(used -> !used.people().isEmpty())
                 .toList();
-        ReactionKind mine = reactions.stream()
+        ReactionKind myReaction = reactions.stream()
                 .filter(reaction -> reaction.memberId().equals(viewer)).map(Reaction::kind).findFirst().orElse(null);
         boolean withYou = quote.saidById().equals(viewer) && !quote.seen();
         return new QuoteView(
                 quote.id(), quote.text(), quote.saidBy(), quote.keptBy(), quote.keptAt(), quote.context(),
-                quote.saidOn(), quote.yearOnly(), result, withYou, quote.canBeDeletedBy(viewer, admin), byKind,
-                mine);
+                quote.saidOn(), quote.yearOnly(), result, quote.keptById().equals(viewer), withYou,
+                quote.canBeDeletedBy(viewer, admin), byKind, myReaction);
     }
 }

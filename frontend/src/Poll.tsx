@@ -3,8 +3,12 @@ import { useAction } from './useAction';
 
 export type PollData = {
   id: string;
-  kind: 'COMMON' | 'WHO_DESERVES';
+  kind: 'COMMON' | 'WHO_DESERVES' | 'WHO_SAID';
   question: string;
+  /** A frase de "Quem disse isso?". */
+  quote: string | null;
+  /** A página da frase, que só existe depois de encerrada. */
+  quoteId: string | null;
   author: string;
   mine: boolean;
   open: boolean;
@@ -12,6 +16,9 @@ export type PollData = {
   votes: number;
   myOption: string | null;
   options: Option[];
+  /** Quem guardou uma enquete comum na História. */
+  keptBy: string | null;
+  canUnkeep: boolean;
 };
 
 /** `votes` e `voters` são nulos quando a pessoa não pode ver. Quem decide é o servidor. */
@@ -54,6 +61,11 @@ export function Poll({ poll, onChange, heading: Heading = 'h1' }: Props) {
       <Heading className="mt-1 mb-5 text-2xl leading-tight font-bold wrap-anywhere">
         {poll.question}
       </Heading>
+      {poll.quote && (
+        <blockquote className="-mt-2 mb-5 font-voice text-[1.7rem] leading-[1.18] font-medium text-balance wrap-anywhere whitespace-pre-line">
+          “{poll.quote}”
+        </blockquote>
+      )}
       {poll.open ? (
         <div className="grid gap-2">
           {poll.options.map((option) => (
@@ -152,7 +164,12 @@ function describeState(poll: PollData) {
     return `${countVotes(poll.votes)}, encerrada em ${day.format(new Date(poll.closesAt))}`;
   }
   const state = `${countVotes(poll.votes)}, ${describeDeadline(poll.closesAt)}`;
-  return poll.kind === 'WHO_DESERVES' ? `Voto secreto. ${state}` : state;
+  const notice = {
+    COMMON: '',
+    WHO_DESERVES: 'Voto secreto. ',
+    WHO_SAID: 'Os votos aparecem no fim. ',
+  };
+  return notice[poll.kind] + state;
 }
 
 function describeDeadline(closesAt: string) {

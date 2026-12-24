@@ -60,6 +60,8 @@ class QuoteTest extends GroupTestBase {
                     .containsEntry("reactions", List.of())
                     .containsEntry("myReaction", null);
         }
+        assertThat(readQuote(davi, quote)).containsEntry("mine", true);
+        assertThat(readQuote(caio, quote)).containsEntry("mine", false);
         assertThat(Instant.parse((String) readQuote(bia, quote).get("keptAt")))
                 .isBetween(Instant.now().minusSeconds(60), Instant.now());
     }

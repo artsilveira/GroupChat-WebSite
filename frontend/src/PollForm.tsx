@@ -1,7 +1,8 @@
 import { type SubmitEvent, useState } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router';
+import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { create, get, post } from './api';
-import { Field } from './Field';
+import { Choice } from './Choice';
+import { checkText, Field } from './Field';
 import { GONE } from './Layout';
 import type { PollData } from './Poll';
 import { usePoll } from './PollPage';
@@ -51,7 +52,7 @@ function EditPoll({ id }: { id: string }) {
   if (!poll) {
     return <p role="alert">{problem}</p>;
   }
-  if (!poll.mine || !poll.open || poll.votes > 0) {
+  if (!poll.mine || !poll.open || poll.votes > 0 || poll.kind === 'WHO_SAID') {
     return <Navigate to={`/enquetes/${id}`} replace />;
   }
   return <PollForm title="Editar enquete" submitLabel="Salvar" poll={poll} onSave={save} />;
@@ -97,12 +98,30 @@ function PollForm({ title, submitLabel, poll, onSave }: Props) {
         {!poll && (
           <fieldset className="grid gap-2">
             <legend className="mb-1.5 font-medium">Tipo</legend>
-            <KindChoice kind="COMMON" chosen={kind} onChoose={setKind} name="Comum">
+            <Choice
+              name="kind"
+              checked={kind === 'COMMON'}
+              onChoose={() => setKind('COMMON')}
+              title="Comum"
+            >
               Todos veem quem votou em quê.
-            </KindChoice>
-            <KindChoice kind="WHO_DESERVES" chosen={kind} onChoose={setKind} name="Quem do grupo?">
+            </Choice>
+            <Choice
+              name="kind"
+              checked={kind === 'WHO_DESERVES'}
+              onChoose={() => setKind('WHO_DESERVES')}
+              title="Quem do grupo?"
+            >
               Voto secreto entre as pessoas do grupo.
-            </KindChoice>
+            </Choice>
+            <Link to="/frases/nova" state={{ asking: true }} className="py-2">
+              <span className="font-semibold underline decoration-muted underline-offset-4">
+                Quem disse isso?
+              </span>{' '}
+              <span className="text-sm text-muted">
+                Para o grupo adivinhar de quem é uma frase.
+              </span>
+            </Link>
           </fieldset>
         )}
         <Field
@@ -155,39 +174,6 @@ function PollForm({ title, submitLabel, poll, onSave }: Props) {
       </form>
     </>
   );
-}
-
-type KindProps = {
-  kind: Kind;
-  chosen: Kind;
-  onChoose: (kind: Kind) => void;
-  name: string;
-  children: string;
-};
-
-function KindChoice({ kind, chosen, onChoose, name, children }: KindProps) {
-  return (
-    <label className="flex cursor-pointer gap-3 rounded-xl border-2 border-line bg-surface px-3.5 py-3 has-checked:border-accent">
-      <input
-        type="radio"
-        name="kind"
-        checked={kind === chosen}
-        onChange={() => onChoose(kind)}
-        className="mt-1 size-4 shrink-0 accent-accent"
-      />
-      <span>
-        <span className="block font-semibold">{name}</span>
-        <span className="text-sm text-muted">{children}</span>
-      </span>
-    </label>
-  );
-}
-
-function checkText(value: string, max: number, name: string) {
-  const { length } = value.trim();
-  return length > max
-    ? `${name} longa demais. O máximo é ${max} caracteres, e essa tem ${length}.`
-    : '';
 }
 
 /** Um aviso por opção, ou nada. As vazias não contam. */

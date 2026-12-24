@@ -9,7 +9,7 @@ export const LOAD_FAILED = 'Não deu para carregar a página. Recarregue para te
 export const GONE = 'Isto não está mais aqui.';
 
 const NAV_LINK =
-  'px-6 py-4 font-medium text-muted aria-[current=page]:font-bold aria-[current=page]:text-ink';
+  'px-3 py-4 font-medium text-muted aria-[current=page]:font-bold aria-[current=page]:text-ink';
 
 export function Layout() {
   const [me, setMe] = useState<Me>();
@@ -33,8 +33,11 @@ export function Layout() {
         <NavLink to="/" className={NAV_LINK}>
           Início
         </NavLink>
+        <NavLink to="/historia" className={NAV_LINK}>
+          História
+        </NavLink>
         <NavLink
-          to="/enquetes/nova"
+          to="/criar"
           aria-label="Criar"
           className="grid size-11 place-items-center rounded-full bg-accent text-2xl leading-none text-on-accent"
         >

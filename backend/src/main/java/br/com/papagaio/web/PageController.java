@@ -28,7 +28,10 @@ class PageController {
 
     /** As páginas do site, uma a uma, porque algumas têm a sua própria prévia no WhatsApp. */
     @GetMapping(
-            path = {"/", "/entrar", "/acesso", "/pessoas", "/enquetes/nova", "/enquetes/{id}/editar"},
+            path = {
+                "/", "/entrar", "/acesso", "/pessoas", "/historia", "/criar", "/frases/nova", "/enquetes/nova",
+                "/enquetes/{id}/editar"
+            },
             produces = HTML)
     Resource index() {
         return INDEX;
@@ -37,10 +40,15 @@ class PageController {
     /** O WhatsApp lê este HTML sem login e sem executar o site, então ele só pode trazer a pergunta. */
     @GetMapping(path = "/enquetes/{id}", produces = HTML)
     String poll(@PathVariable String id) throws IOException {
-        String preview = parse(id)
-                .flatMap(poll -> polls.findQuestion(poll).map(question -> preview(poll, question)))
-                .orElse("");
-        return INDEX.getContentAsString(StandardCharsets.UTF_8).replace("</head>", preview + "</head>");
+        return withPreview(parse(id).flatMap(poll -> polls.findQuestion(poll)
+                .map(question -> preview(question, "Enquete no Papagaio", "/enquetes/" + poll))));
+    }
+
+    /** Igual para qualquer frase, sem consultar o banco: a prévia não mostra a frase nem confirma que ela existe. */
+    @GetMapping(path = "/frases/{id}", produces = HTML)
+    String quote(@PathVariable String id) throws IOException {
+        return withPreview(parse(id)
+                .map(quote -> preview("Uma frase no Papagaio", "Entre para ler.", "/frases/" + quote)));
     }
 
     /** Usado pelo Render para saber se o site está no ar. Não consulta o banco, para o Neon poder dormir. */
@@ -49,16 +57,21 @@ class PageController {
         return "ok";
     }
 
-    /** O endereço vem da configuração: o do pedido é o que o visitante quiser escrever. */
-    private String preview(UUID poll, String question) {
-        return """
-                <meta property="og:title" content="%s" />
-                <meta property="og:description" content="Enquete no Papagaio" />
-                <meta property="og:url" content="%s/enquetes/%s" />
-                """.formatted(HtmlUtils.htmlEscape(question, "UTF-8"), publicUrl, poll);
+    private static String withPreview(Optional<String> preview) throws IOException {
+        return INDEX.getContentAsString(StandardCharsets.UTF_8)
+                .replace("</head>", preview.orElse("") + "</head>");
     }
 
-    /** Um link pode chegar cortado. A página abre, e a tela avisa que a enquete não está ali. */
+    /** O endereço vem da configuração: o do pedido é o que o visitante quiser escrever. */
+    private String preview(String title, String description, String path) {
+        return """
+                <meta property="og:title" content="%s" />
+                <meta property="og:description" content="%s" />
+                <meta property="og:url" content="%s%s" />
+                """.formatted(HtmlUtils.htmlEscape(title, "UTF-8"), description, publicUrl, path);
+    }
+
+    /** Um link pode chegar cortado. A página abre, e a tela avisa que não há nada ali. */
     private static Optional<UUID> parse(String id) {
         try {
             return Optional.of(UUID.fromString(id));
