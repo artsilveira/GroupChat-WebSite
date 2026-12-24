@@ -48,6 +48,10 @@ public class MemberRepository {
         return findById(id).filter(member -> member.passwordVersion() == passwordVersion);
     }
 
+    public boolean isAdmin(UUID id) {
+        return findById(id).filter(Member::admin).isPresent();
+    }
+
     boolean isEmpty() {
         return jdbc.sql("select not exists (select from members)").query(Boolean.class).single();
     }

@@ -64,6 +64,12 @@ public abstract class IntegrationTest {
                 .query(UUID.class).single();
     }
 
+    /** Quantos pedidos estão parados, esperando outra transação terminar. */
+    protected int waitingForLocks() {
+        return jdbc.sql("select count(*) from pg_stat_activity where wait_event_type = 'Lock'")
+                .query(Integer.class).single();
+    }
+
     protected MockHttpServletResponse login(String username, String password) throws Exception {
         return send(post("/api/login").param("username", username).param("password", password));
     }

@@ -296,11 +296,6 @@ class AccessLinkTest extends IntegrationTest {
         });
     }
 
-    private int waitingForLocks() {
-        return jdbc.sql("select count(*) from pg_stat_activity where wait_event_type = 'Lock'")
-                .query(Integer.class).single();
-    }
-
     private List<String> usernames() {
         return jdbc.sql("select username from members order by username").query(String.class).list();
     }

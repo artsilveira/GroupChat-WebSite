@@ -1,0 +1,132 @@
+package br.com.papagaio.poll;
+
+import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class PollRepository {
+    record Poll(
+            UUID id, UUID authorId, String author, PollKind kind, String question, Instant closesAt, boolean open) {}
+
+    record Choice(UUID pollId, UUID id, String label) {}
+
+    record Vote(UUID pollId, UUID optionId, UUID memberId, String voter) {}
+
+    /** O que as regras precisam saber de uma enquete que vai mudar. */
+    record Locked(UUID authorId, PollKind kind, boolean open) {}
+
+    private static final String SELECT_POLL = """
+            select p.id, author_id, display_name as author, kind, question, closes_at, closes_at > now() as open
+            from polls p join members m on m.id = author_id
+            """;
+
+    private final JdbcClient jdbc;
+
+    PollRepository(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    /** Aparece na prévia do WhatsApp, então não exige login. */
+    public Optional<String> findQuestion(UUID id) {
+        return jdbc.sql("select question from polls where id = :id").param("id", id).query(String.class).optional();
+    }
+
+    Optional<Poll> find(UUID id) {
+        return jdbc.sql(SELECT_POLL + "where p.id = :id").param("id", id).query(Poll.class).optional();
+    }
+
+    /** As abertas e as encerradas nos últimos 7 dias, da mais nova para a mais antiga. */
+    List<Poll> findRecent() {
+        return jdbc.sql(SELECT_POLL + "where closes_at > now() - interval '7 days' order by p.created_at desc")
+                .query(Poll.class).list();
+    }
+
+    List<Choice> findChoices(Collection<UUID> polls) {
+        return jdbc.sql("""
+                select poll_id, o.id, coalesce(label, display_name) as label
+                from poll_options o left join members m on m.id = member_id
+                where poll_id in (:polls) order by position""")
+                .param("polls", polls).query(Choice.class).list();
+    }
+
+    List<Vote> findVotes(Collection<UUID> polls) {
+        return jdbc.sql("""
+                select poll_id, option_id, member_id, display_name as voter
+                from votes join members m on m.id = member_id
+                where poll_id in (:polls) order by display_name collate "pt-x-icu"
+                """)
+                .param("polls", polls).query(Vote.class).list();
+    }
+
+    /**
+     * Até o fim da transação, ninguém mais vota, edita ou encerra esta enquete. Quem tentar espera e já vê o que mudou.
+     * O prazo usa clock_timestamp() porque now() fica parado no início da transação, antes da espera.
+     */
+    Optional<Locked> lock(UUID id) {
+        return jdbc.sql("""
+                select author_id, kind, closes_at > clock_timestamp() as open
+                from polls where id = :id for update""")
+                .param("id", id).query(Locked.class).optional();
+    }
+
+    UUID create(UUID author, PollKind kind, String question) {
+        return jdbc.sql("""
+                insert into polls (group_id, author_id, kind, question)
+                select group_id, id, :kind, :question from members where id = :author returning id""")
+                .param("author", author).param("kind", kind.name()).param("question", question)
+                .query(UUID.class).single();
+    }
+
+    void addOptions(UUID poll, List<String> labels) {
+        for (int position = 0; position < labels.size(); position++) {
+            jdbc.sql("insert into poll_options (poll_id, position, label) values (:poll, :position, :label)")
+                    .param("poll", poll).param("position", position).param("label", labels.get(position)).update();
+        }
+    }
+
+    /** Todos do grupo, em ordem alfabética. */
+    void addMembersAsOptions(UUID poll) {
+        jdbc.sql("""
+                insert into poll_options (poll_id, position, member_id)
+                select p.id, row_number() over (order by display_name collate "pt-x-icu"), m.id
+                from polls p join members m using (group_id)
+                where p.id = :poll and left_at is null""")
+                .param("poll", poll).update();
+    }
+
+    void removeOptions(UUID poll) {
+        jdbc.sql("delete from poll_options where poll_id = :poll").param("poll", poll).update();
+    }
+
+    void changeQuestion(UUID poll, String question) {
+        jdbc.sql("update polls set question = :question where id = :poll")
+                .param("poll", poll).param("question", question).update();
+    }
+
+    boolean hasVotes(UUID poll) {
+        return jdbc.sql("select exists (select from votes where poll_id = :poll)")
+                .param("poll", poll).query(Boolean.class).single();
+    }
+
+    /** Registra ou troca o voto. Falso se a opção não for desta enquete. */
+    boolean vote(UUID poll, UUID member, UUID option) {
+        return jdbc.sql("""
+                insert into votes (poll_id, member_id, option_id)
+                select poll_id, :member, id from poll_options where poll_id = :poll and id = :option
+                on conflict (poll_id, member_id) do update set option_id = excluded.option_id""")
+                .param("poll", poll).param("member", member).param("option", option).update() == 1;
+    }
+
+    void close(UUID poll) {
+        jdbc.sql("update polls set closes_at = clock_timestamp() where id = :poll").param("poll", poll).update();
+    }
+
+    void delete(UUID poll) {
+        jdbc.sql("delete from polls where id = :poll").param("poll", poll).update();
+    }
+}
