@@ -4,6 +4,8 @@ import { HomePage } from './HomePage';
 import { Layout } from './Layout';
 import { LoginPage } from './LoginPage';
 import { PeoplePage } from './PeoplePage';
+import { EditPollPage, NewPollPage } from './PollForm';
+import { PollPage } from './PollPage';
 
 export function App() {
   return (
@@ -12,6 +14,9 @@ export function App() {
         <Route element={<Layout />}>
           <Route path="/" element={<HomePage />} />
           <Route path="/pessoas" element={<PeoplePage />} />
+          <Route path="/enquetes/nova" element={<NewPollPage />} />
+          <Route path="/enquetes/:id" element={<PollPage />} />
+          <Route path="/enquetes/:id/editar" element={<EditPollPage />} />
         </Route>
         <Route path="/entrar" element={<LoginPage />} />
         <Route path="/acesso" element={<AccessPage />} />

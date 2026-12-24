@@ -16,6 +16,8 @@
   --color-accent: #f0b849;
   --color-on-accent: #2a1e05;
   --color-danger: #b3261e;
+  /* O amarelo mais suave, para a parte preenchida da barra de votos. */
+  --color-bar: #f8e3b2;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -26,6 +28,7 @@
     --color-muted: #a5b0b3;
     --color-line: #39444a;
     --color-danger: #ffb4a9;
+    --color-bar: #574a2b;
   }
 }
 
@@ -53,6 +56,12 @@
 
   .button-plain {
     @apply cursor-pointer rounded-xl border border-muted px-4 py-3 font-semibold disabled:opacity-70;
+  }
+
+  /* A largura preenchida vem de background-size. */
+  .vote-bar {
+    background-image: linear-gradient(var(--color-bar), var(--color-bar));
+    background-repeat: no-repeat;
   }
 
   .button-link {

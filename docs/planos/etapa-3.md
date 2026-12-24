@@ -162,7 +162,7 @@ Dentro de `options`, `votes` e `voters` são `null` quando a pessoa ainda não p
 
 **Limites:** pergunta com até 140 caracteres, opção com até 80. Espaços nas pontas são tirados e opções vazias são ignoradas. Opções iguais, sem contar maiúsculas, dão 400.
 
-- [ ] **1. Escrever `PollTest`:**
+- [x] **1. Escrever `PollTest`:**
 
 | Teste | Confere |
 |---|---|
@@ -185,7 +185,7 @@ Dentro de `options`, `votes` e `voters` são `null` quando a pessoa ainda não p
 | `oldClosedPollOpensOnlyByTheLink` | encerrada há 8 dias, ela não aparece em `GET /api/polls`, mas `GET /api/polls/{id}` dá 200 com `open` falso e o resultado: votos e nomes na comum, só os totais em "Quem merece?" com três votos |
 | `whoLeavesStaysInThePoll` | o nome, o voto e as enquetes de quem saiu continuam |
 
-- [ ] **2. Escrever `PollSecrecyTest`**, que lê o texto inteiro da resposta, e não só os campos esperados:
+- [x] **2. Escrever `PollSecrecyTest`**, que lê o texto inteiro da resposta, e não só os campos esperados:
 
 | Teste | Confere |
 |---|---|
@@ -194,9 +194,9 @@ Dentro de `options`, `votes` e `voters` são `null` quando a pessoa ainda não p
 | `fewerThanThreeVotesRevealNothing` | com dois votos, as opções continuam com `votes` nulo depois de encerrada |
 | `eachPersonSeesOnlyTheirOwnVote` | `myOption` é o voto de quem pediu, e quem não votou recebe `null` |
 
-- [ ] **3. Rodar** `./mvnw test`. Esperado: os testes novos falham.
-- [ ] **4. Implementar.** Votar, editar e encerrar começam com `select ... from polls where id = :id for update`, na mesma transação. Assim uma ação espera a outra terminar, e a segunda já vê o que mudou. O prazo é comparado com `clock_timestamp()`, e não com `now()`, que fica parado no início da transação. O voto usa `insert ... on conflict (poll_id, member_id) do update`.
-- [ ] **5. Rodar** `./mvnw test`. Esperado: todos passam. Commit: `Regras e rotas das enquetes`.
+- [x] **3. Rodar** `./mvnw test`. Esperado: os testes novos falham.
+- [x] **4. Implementar.** Votar, editar e encerrar começam com `select ... from polls where id = :id for update`, na mesma transação. Assim uma ação espera a outra terminar, e a segunda já vê o que mudou. O prazo é comparado com `clock_timestamp()`, e não com `now()`, que fica parado no início da transação. O voto usa `insert ... on conflict (poll_id, member_id) do update`.
+- [x] **5. Rodar** `./mvnw test`. Esperado: todos passam. Commit: `Regras e rotas das enquetes`.
 
 ### Tarefa 2: Prévia no WhatsApp
 
@@ -206,7 +206,7 @@ Dentro de `options`, `votes` e `voters` são `null` quando a pessoa ainda não p
 
 O WhatsApp lê o HTML sem login e sem executar JavaScript. Ele [exige](https://developers.facebook.com/documentation/business-messaging/whatsapp/link-previews/) `og:title`, `og:description` e `og:url` preenchidos. A imagem fica de fora, porque ainda não existe uma marca.
 
-- [ ] **1. Escrever em `PagesTest`:**
+- [x] **1. Escrever em `PagesTest`:**
 
 | Teste | Confere |
 |---|---|
@@ -218,14 +218,14 @@ O WhatsApp lê o HTML sem login e sem executar JavaScript. Ele [exige](https://d
 
 As três páginas novas entram também em `sitePagesOpenWithoutLogin`.
 
-- [ ] **2. Rodar e ver falhar.** Depois, implementar em `PageController`: as marcas entram logo antes de `</head>`, com `HtmlUtils.htmlEscape`. `og:url` junta `papagaio.public-url` com o código da enquete, e nunca usa o endereço que veio no pedido, porque quem visita pode inventá-lo. A propriedade fica em `application.properties`, com o endereço oficial, então o Render não ganha uma variável nova. Nos testes ela tem outro valor, para provar que é dela que o endereço sai. A seção "Publicar" do `README.md` passa a dizer que trocar de endereço é editar os dois lugares.
-- [ ] **3. Rodar** `./mvnw test`. Esperado: todos passam. Commit: `Prévia das enquetes no WhatsApp`.
+- [x] **2. Rodar e ver falhar.** Depois, implementar em `PageController`: as marcas entram logo antes de `</head>`, com `HtmlUtils.htmlEscape`. `og:url` junta `papagaio.public-url` com o código da enquete, e nunca usa o endereço que veio no pedido, porque quem visita pode inventá-lo. A propriedade fica em `application.properties`, com o endereço oficial, então o Render não ganha uma variável nova. Nos testes ela tem outro valor, para provar que é dela que o endereço sai. A seção "Publicar" do `README.md` passa a dizer que trocar de endereço é editar os dois lugares.
+- [x] **3. Rodar** `./mvnw test`. Esperado: todos passam. Commit: `Prévia das enquetes no WhatsApp`.
 
 ### Tarefa 3: Telas
 
 **Usa:** todas as rotas anteriores.
 
-- [ ] **1. Voltar para onde a pessoa estava.** Em `api.ts`, um 401 tem dois significados:
+- [x] **1. Voltar para onde a pessoa estava.** Em `api.ts`, um 401 tem dois significados:
   - **Em `/api/login`, é usuário ou senha errados.** A resposta volta para `LoginPage`, que mostra o aviso. Nada é guardado e ninguém é redirecionado.
   - **Em qualquer outra rota, a pessoa não está conectada ou a sessão venceu.** O endereço atual vai para `sessionStorage`, e `/entrar` abre.
 
@@ -237,33 +237,33 @@ As três páginas novas entram também em `sitePagesOpenWithoutLogin`.
 |---|---|
 | `wrongPasswordStaysOnTheLoginPage` | com um endereço de enquete guardado, `/api/login` responde 401: a tela continua em `/entrar`, mostra "Usuário ou senha incorretos.", fez um pedido de login só, e o endereço continua guardado. Na tentativa seguinte, o 204 abre a enquete |
 
-- [ ] **2. `ShareLink`**, extraído de `NewLink`: "Enviar" e "Copiar link". O texto do convite continua em `NewLink`.
-- [ ] **3. `Poll`**, usado no Início e na página:
+- [x] **2. `ShareLink`**, extraído de `NewLink`: "Enviar" e "Copiar link". O texto do convite continua em `NewLink`.
+- [x] **3. `Poll`**, usado no Início e na página:
   - Quem perguntou, a pergunta, as opções e uma linha com "3 votos, fecha em 4 dias".
   - Cada opção é um botão da largura da tela. A escolhida fica marcada em amarelo e com "Seu voto", para não depender só da cor.
   - Na comum, cada opção mostra os votos e os nomes. Em "Quem merece?" aberta, a linha final é "Voto secreto. 3 votos, fecha em 4 dias".
   - Encerrada: as opções viram linhas com o total, da mais votada para a menos votada. Em "Quem merece?", só quem recebeu votos.
   - Voto recusado porque encerrou: "A enquete já encerrou.", e o resultado aparece no lugar.
-- [ ] **4. `PollPage`**, em `/enquetes/{id}`:
+- [x] **4. `PollPage`**, em `/enquetes/{id}`:
   - Abaixo da enquete, "Enviar" e "Copiar link" para qualquer pessoa. Depois de encerrada, o botão de quem criou é "Enviar resultado".
   - Depois do voto, se houver outra aberta sem o voto da pessoa: "Também está aberta:" e a pergunta, como link.
   - Em "Opções", para quem criou: "Editar", enquanto não houver votos, "Encerrar agora" e "Apagar". Para o administrador, nas enquetes dos outros, só "Apagar".
   - Encerrar pede confirmação: "Encerrar agora? Ninguém mais vota, e não dá para reabrir." Em "Quem merece?" com menos de três votos, acrescenta: "Com menos de três votos, o resultado não aparece."
   - Apagar pede confirmação: "Apagar esta enquete? Ela some do site com todos os votos."
   - Enquete que não existe: "Isto não está mais aqui."
-- [ ] **5. `PollForm`**, em `/enquetes/nova` e `/enquetes/{id}/editar`:
+- [x] **5. `PollForm`**, em `/enquetes/nova` e `/enquetes/{id}/editar`:
   - A escolha entre "Comum", com "Todos veem quem votou em quê", e "Quem merece?", com "Voto secreto entre as pessoas do grupo". Ao editar, o tipo não muda.
   - O campo "Pergunta". Na comum, começa com duas opções, e "Mais uma opção" acrescenta até dez. As vazias são ignoradas.
   - Erros junto do campo e específicos, como na criação de senha: "Escreva pelo menos duas opções.", "Essa opção está repetida.", "Pergunta longa demais. O máximo é 140 caracteres, e essa tem 152."
   - Edição recusada: "Alguém já votou, então não dá mais para editar."
-- [ ] **6. `HomePage`:**
+- [x] **6. `HomePage`:**
   - **Aberto agora:** a primeira enquete em que a pessoa ainda não votou aparece inteira, e dá para votar ali. As outras são uma linha, com a pergunta e o voto da pessoa, se houver. Se ela já votou em todas, todas são linhas.
   - A enquete em destaque continua no lugar depois do voto, para a tela não mudar debaixo do dedo.
   - **Novidades:** as encerradas nos últimos 7 dias, uma por linha, com o resultado curto: "Duna, 4 votos", "Caio e Bia, 3 votos cada" ou "Encerrada sem votos suficientes".
   - Bloco vazio não aparece, e não há aviso de que está vazio.
-- [ ] **7. `Layout`:** o **+** entra no meio da barra, com o nome "Criar" para leitores de tela.
-- [ ] **8. Conferir** no navegador, em 390 px, claro, escuro e só com teclado: criar os dois tipos, votar, trocar o voto, editar, encerrar, apagar, abrir um link sem estar conectado, prazo vencido com a página aberta, pergunta de 140 caracteres sem espaços e as mensagens de erro. No painel de rede, as respostas de uma "Quem merece?" aberta não trazem votos nem nomes.
-- [ ] **9. Rodar** `npm test` e `npm run build`. Esperado: passam. Commit: `Telas das enquetes`.
+- [x] **7. `Layout`:** o **+** entra no meio da barra, com o nome "Criar" para leitores de tela.
+- [x] **8. Conferir** no navegador, em 390 px, claro, escuro e só com teclado: criar os dois tipos, votar, trocar o voto, editar, encerrar, apagar, abrir um link sem estar conectado, prazo vencido com a página aberta, pergunta de 140 caracteres sem espaços e as mensagens de erro. No painel de rede, as respostas de uma "Quem merece?" aberta não trazem votos nem nomes.
+- [x] **9. Rodar** `npm test` e `npm run build`. Esperado: passam. Commit: `Telas das enquetes`.
 
 ### Tarefa 4: Publicar e validar
 

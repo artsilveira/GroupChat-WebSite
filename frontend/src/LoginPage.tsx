@@ -1,6 +1,6 @@
 import type { SubmitEvent } from 'react';
 import { useNavigate } from 'react-router';
-import { post } from './api';
+import { post, takeReturnPath } from './api';
 import { Field } from './Field';
 import { useAction } from './useAction';
 
@@ -20,7 +20,7 @@ export function LoginPage() {
     );
     switch (response.status) {
       case 204:
-        navigate('/', { replace: true });
+        navigate(takeReturnPath(), { replace: true });
         return;
       case 401:
         return 'Usuário ou senha incorretos.';

@@ -42,7 +42,7 @@ Na pasta `backend`, com o Docker aberto. Os testes sobem um PostgreSQL próprio 
 ./mvnw test
 ```
 
-Na pasta `frontend`, `npm run build` confere os tipos e `npm run format` arruma a formatação.
+Na pasta `frontend`, `npm test` testa o login e a volta para a enquete, `npm run build` confere os tipos e `npm run format` arruma a formatação.
 
 ## Publicar
 

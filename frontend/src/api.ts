@@ -1,4 +1,5 @@
 const LOGIN_PATH = '/api/login';
+const RETURN_KEY = 'voltar-para';
 
 export async function get<T>(path: string): Promise<T> {
   return readJson(path, await send(path));
@@ -28,13 +29,32 @@ async function readJson<T>(path: string, response: Response): Promise<T> {
 
 function requireOk(path: string, response: Response) {
   if (!response.ok) {
-    throw new Error(`${path} respondeu ${response.status}`);
+    throw new ResponseError(path, response.status);
   }
+}
+
+export class ResponseError extends Error {
+  constructor(
+    path: string,
+    readonly status: number,
+  ) {
+    super(`${path} respondeu ${status}`);
+  }
+}
+
+/** Onde a pessoa estava quando o site pediu para entrar. Só vale uma vez. */
+export function takeReturnPath(): string {
+  const path = sessionStorage.getItem(RETURN_KEY) ?? '/';
+  sessionStorage.removeItem(RETURN_KEY);
+  return path;
 }
 
 async function send(path: string, options?: RequestInit): Promise<Response> {
   const response = await fetch(path, options);
+  // No login, 401 é usuário ou senha errados, e quem avisa é a tela. Nas outras rotas, a pessoa não está conectada.
   if (response.status === 401 && path !== LOGIN_PATH) {
+    // Guardado no navegador, e não no endereço, para ninguém montar um link do site que leve a outro.
+    sessionStorage.setItem(RETURN_KEY, window.location.pathname);
     window.location.assign('/entrar');
     // A página está sendo trocada: quem chamou fica esperando, em vez de mostrar um erro.
     return new Promise(() => {});

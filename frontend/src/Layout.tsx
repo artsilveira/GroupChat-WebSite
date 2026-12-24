@@ -28,9 +28,16 @@ export function Layout() {
           {error}
         </p>
       </main>
-      <nav className="sticky bottom-0 flex justify-around border-t border-line bg-page">
+      <nav className="sticky bottom-0 flex items-center justify-around border-t border-line bg-page">
         <NavLink to="/" className={NAV_LINK}>
           Início
+        </NavLink>
+        <NavLink
+          to="/enquetes/nova"
+          aria-label="Criar"
+          className="grid size-11 place-items-center rounded-full bg-accent text-2xl leading-none text-on-accent"
+        >
+          +
         </NavLink>
         <NavLink to="/pessoas" className={NAV_LINK}>
           Pessoas

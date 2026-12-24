@@ -12,24 +12,27 @@ type Props = {
   hint?: string;
   /** Diz o que está errado no que a pessoa digitou, ou nada. */
   check?: (value: string) => string;
+  /** Um erro que depende de outros campos. Quem decide quando aparece é o formulário. */
+  problem?: string;
 } & InputHTMLAttributes<HTMLInputElement>;
 
-export function Field({ label, hint, check, ...input }: Props) {
+export function Field({ label, hint, check, problem, ...input }: Props) {
   const noteId = useId();
-  const [error, setError] = useState('');
+  const [ownError, setOwnError] = useState('');
+  const error = ownError || problem;
   const note = error || hint;
 
   function change({ currentTarget: field }: ChangeEvent<HTMLInputElement>) {
     field.setCustomValidity(check?.(field.value) ?? '');
     // O aviso só acompanha a digitação depois de aparecer, para não reclamar de quem ainda está escrevendo.
-    if (error) {
-      setError(field.validationMessage);
+    if (ownError) {
+      setOwnError(field.validationMessage);
     }
   }
 
   function leave({ currentTarget: field }: FocusEvent<HTMLInputElement>) {
     if (field.value) {
-      setError(field.validationMessage);
+      setOwnError(field.validationMessage);
     }
   }
 
@@ -37,7 +40,7 @@ export function Field({ label, hint, check, ...input }: Props) {
   function refuse(event: InvalidEvent<HTMLInputElement>) {
     event.preventDefault();
     const field = event.currentTarget;
-    setError(field.validationMessage);
+    setOwnError(field.validationMessage);
     if (field.form?.querySelector(':invalid') === field) {
       field.focus();
     }
@@ -50,7 +53,7 @@ export function Field({ label, hint, check, ...input }: Props) {
         <input
           required
           autoCapitalize="none"
-          aria-invalid={error !== ''}
+          aria-invalid={Boolean(error)}
           aria-describedby={note && noteId}
           onChange={change}
           onBlur={leave}
