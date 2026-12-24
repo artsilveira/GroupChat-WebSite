@@ -16,9 +16,9 @@ O que os documentos aprovados não diziam. Cada linha já traz a minha recomenda
 
 | # | Decisão | Recomendação | Por quê |
 |---|---|---|---|
-| 1 | Palavras das reações | "kkkkk", "mentira", "eu tava lá" e "socorro" | As duas primeiras já estavam na identidade. As outras são sugestão: o melhor é o que vocês já falam. Trocar é mudar uma lista, sem mexer no banco |
+| 1 | Quais são as reações | **Decidido por você:** emojis, os mesmos do Facebook. 👍 Curtir, ❤️ Amei, 🥰 Força, 😂 Haha, 😮 Uau, 😢 Triste e 😡 Grr | Todo mundo já conhece. O desenho é o do próprio celular, porque as imagens do Facebook são deles |
 | 2 | Quantas reações por pessoa | Uma por frase. Tocar em outra troca, tocar na mesma tira | Entre nove pessoas, uma só já diz tudo. Diferente do voto, dá para tirar, porque não decide nada |
-| 3 | Quem vê as reações | Todos, com os nomes. Quem disse a frase também pode reagir | Saber quem riu é a graça, e "mentira" vindo do próprio autor também |
+| 3 | Quem vê as reações | Todos, com os nomes. Quem disse a frase também pode reagir | Saber quem riu é a graça, e um 😡 vindo do próprio autor também |
 | 4 | Contexto e data em "Quem disse isso?" | Escondidos até a revelação | "No aniversário do Caio" entregaria a resposta sem ninguém perceber |
 | 5 | Editar uma frase | Não dá, nem em "Quem disse isso?" antes do primeiro voto. Para corrigir, apagar e criar de novo | São palavras de outra pessoa, e não devem mudar depois que alguém leu ou reagiu. Editar a pergunta aberta também obrigaria o site a devolver a resposta para uma tela. **O custo:** um link já enviado passa a dizer "Isto não está mais aqui." |
 | 6 | Frase de si mesmo | Pode guardar e pode perguntar | Se fosse proibido, todos saberiam que a resposta nunca é quem perguntou |
@@ -50,9 +50,10 @@ Para conferir, sem precisar decidir de novo:
 
 - Só em frases. Enquete se responde com voto, e publicação chega na etapa 6.
 - Só depois de revelada: uma reação de quem disse, com a pergunta aberta, seria uma pista.
-- Cada palavra é um botão com o total. Abaixo, uma linha por palavra usada: "kkkkk: Ana, Bia e Edu".
+- Os sete emojis ficam em uma linha, sempre à vista, e a reação da pessoa fica marcada em amarelo. Abaixo, uma linha por emoji usado, com os nomes: "😂 Ana, Bia e Edu".
+- Leitores de tela ouvem o nome de cada um: "Haha", "Uau".
 - Ninguém é avisado de uma reação, e nada mostra quem não reagiu.
-- O banco guarda a palavra escrita. Se uma sair da lista, quem já usou continua com ela.
+- O banco guarda o nome da reação, e não o emoji. O desenho é escolha da tela.
 
 ## Revelação
 
@@ -81,9 +82,9 @@ Esperando no portão, com o jogo já começado.
   Bia     ninguém
 Davi perguntou e votou em Edu. Caio, que disse, votou em Bia.
 
-[ kkkkk 3 ]  [ mentira 1 ]  [ eu tava lá ]  [ socorro ]
-kkkkk: Ana, Bia e Edu
-mentira: Caio
+👍  ❤️  🥰  😂  😮  😢  😡
+😂 Ana, Bia e Edu
+😡 Caio
 ```
 
 **Sem nenhum voto que conte,** a linha de acertos não aparece. A frase entra na História do mesmo jeito.
@@ -144,6 +145,7 @@ As das etapas anteriores continuam. Além delas:
 ```
 backend/src/main/java/br/com/papagaio/
   quote/QuoteController.java      rotas
+  quote/ReactionKind.java         as sete reações
   quote/QuoteService.java         regras e transações
   quote/QuoteRepository.java      SQL
   quote/QuoteView.java            a frase revelada, com reações e resultado
@@ -185,7 +187,7 @@ create table quotes (
 create table reactions (
     quote_id uuid not null references quotes (id) on delete cascade,
     member_id uuid not null references members (id),
-    word text not null,
+    kind text not null check (kind in ('LIKE', 'LOVE', 'CARE', 'HAHA', 'WOW', 'SAD', 'ANGRY')),
     primary key (quote_id, member_id)
 );
 
@@ -205,7 +207,7 @@ alter table polls
 | `POST /api/quotes`, com `text`, `saidBy` e, se houver, `context` e `day` ou `year` | 200 com `{"id": "..."}`; 400 se quebrar uma regra |
 | `GET /api/quotes/{id}` | 200, ou 404 se não existe ou ainda não foi revelada |
 | `POST /api/quotes/{id}/seen` | 204. Só muda algo quando é quem disse |
-| `POST /api/quotes/{id}/reaction`, com `word` | 204, trocando a anterior; 400 se a palavra não estiver na lista |
+| `POST /api/quotes/{id}/reaction`, com `kind` | 204, trocando a anterior; 400 se não for uma das sete |
 | `DELETE /api/quotes/{id}/reaction` | 204, inclusive se não havia reação |
 | `DELETE /api/quotes/{id}` | 204; 403 se não for quem disse, quem guardou nem o administrador; 404 se não revelada |
 
@@ -219,10 +221,9 @@ alter table polls
 | `keptQuoteShowsWhoSaidIt` | frase, quem disse, quem guardou, contexto e data, para qualquer membro |
 | `invalidQuotesAreRefused` | 400 para frase vazia ou com 301 caracteres, contexto com 201, quem já saiu do grupo, data futura, ano 24, e dia e ano juntos |
 | `withoutADateItIsToday` | o dia é o de São Paulo, inclusive depois das 21h |
-| `eachPersonHasOneReaction` | outra palavra troca, a mesma duas vezes conta uma, e tirar duas vezes dá 204 |
+| `eachPersonHasOneReaction` | outro emoji troca, o mesmo duas vezes conta um, e tirar duas vezes dá 204 |
 | `simultaneousReactionsCountOnce` | vinte ao mesmo tempo, da mesma pessoa, contam uma |
-| `unknownWordIsRefused` | 400, e nada é gravado |
-| `removedWordStays` | uma palavra fora da lista, já guardada, continua aparecendo |
+| `unknownReactionIsRefused` | 400, e nada é gravado |
 | `whoSaidWhoKeptAndAdministratorDelete` | 403 para outro membro. Depois de apagar, 404 e nenhuma reação no banco |
 | `reactingToADeletedQuoteIsNotFound` | 404 |
 | `whoLeavesStaysInTheQuote` | nome, reação e frases de quem saiu continuam |

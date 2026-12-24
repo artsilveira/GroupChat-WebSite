@@ -38,11 +38,10 @@ O amarelo marca novidade para você, votos e a ação principal da tela.
 - **A cor do perfil** aparece só ali. Não acompanha a pessoa pelo resto do site.
 - **A letra com serifa** vale para frases e depoimentos. Comentários usam a letra da interface.
 - **Claro e escuro** existem desde o início, seguindo o tema do celular.
-- **Reações** são palavras curtas, como "kkkkk" e "mentira".
+- **Reações** são os sete emojis do Facebook: 👍 ❤️ 🥰 😂 😮 😢 😡. O desenho é o do próprio celular. É o único lugar em que a interface usa emoji.
 
 ## Em aberto
 
-- As palavras das reações, a escolher com o grupo.
 - Nome do produto e marca.
 - Mascote, se houver.
 - Aparência em telas grandes.

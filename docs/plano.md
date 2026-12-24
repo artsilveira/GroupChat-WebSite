@@ -109,7 +109,6 @@ O piloto vem no meio de propósito. As enquetes e as frases já mostram se o gru
 | Decisão | Até quando |
 |---|---|
 | Nome do produto e endereço | Antes de criar o serviço no Render, na tarefa 5 da etapa 1. O nome do serviço define o endereço |
-| Palavras das reações | Etapa 4 |
 | Estante digitada ou vinda de um catálogo | Etapa 8. Recomendo digitada, como já está na experiência |
 | Mascote | Quando você quiser |
 
