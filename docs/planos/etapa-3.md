@@ -270,7 +270,9 @@ As três páginas novas entram também em `sitePagesOpenWithoutLogin`.
 - [x] **1. Revisar** o código para simplificar e conferir a segurança das mudanças.
 - [x] **2. Medir** a imagem final com 512 MB e 0,1 CPU. Abaixo de 90 segundos para abrir, como nas outras etapas. Medido: abre em 32 segundos e usa até 123 MB.
 - [x] **3. Ensaiar a volta:** a versão da `main` precisa abrir normalmente no banco com a V4.
-- [ ] **4. Com o seu ok,** enviar a branch `etapa-3-enquetes`.
-- [ ] **5. Você:** apontar o Render para ela e publicar com **Manual Deploy**.
+- [x] **4. Com o seu ok,** enviar a branch `etapa-3-enquetes`.
+- [x] **5. Você:** apontar o Render para ela e publicar com **Manual Deploy**.
 - [ ] **6. Você:** criar uma enquete no celular e enviar ao WhatsApp. Conferir se a prévia mostra só a pergunta, e abrir o link em um aparelho sem login.
 - [ ] **7. Você:** validar a etapa. Só então a branch entra na `main`, e o Render volta a apontar para ela.
+
+Os passos 6 e 7 serão feitos junto com a [etapa 4](etapa-4.md), em uma publicação só.

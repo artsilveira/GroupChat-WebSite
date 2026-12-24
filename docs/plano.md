@@ -64,6 +64,8 @@ Detalhamento em [planos/etapa-3.md](planos/etapa-3.md).
 - Aviso a quem disse, em "Com você".
 - As regras de apagar frases e enquetes.
 
+Você valida as etapas 3 e 4 juntas, em uma publicação só. Os testes e as revisões continuam separados em cada uma. Detalhamento em [planos/etapa-4.md](planos/etapa-4.md).
+
 ### 5. Piloto com 2 ou 3 amigos
 
 - Ping nos horários de uso.
