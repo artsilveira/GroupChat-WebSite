@@ -309,7 +309,7 @@ Os testes de tela continuam só no login, como combinado na etapa 3.
 - [x] **2. Testar as duas etapas juntas:** um banco com enquetes abertas, encerradas e com votos, criado pela versão da etapa 3 que está no ar, recebe a V5. As enquetes continuam iguais, e as "Quem do grupo?" entram na História. **Feito** com seis enquetes em estados diferentes, vistas por quatro pessoas.
 - [x] **3. Medir** a imagem final com 512 MB e 0,1 CPU. Abaixo de 90 segundos para abrir. Na etapa 3 foram 32. **Medido:** 39 segundos e pico de 234 MB, com 40 frases e uso seguido.
 - [x] **4. Ensaiar a volta para a etapa 2:** etapa 4, com frases, reações e votos, depois a versão da `main`, depois a etapa 4 de novo. A `main` abre e funciona no banco com a V5, e nada se perde. A volta é para a etapa 2: a versão da etapa 3 não conhece "Quem disse isso?" e daria erro. **Feito:** nada se perdeu, inclusive depois de a etapa 2 remover uma pessoa que tinha enquete, voto, frase e reação.
-- [ ] **5. Apresentar os resultados e, com o seu ok,** enviar a branch `etapa-4-frases-historia`, que já contém a etapa 3.
+- [x] **5. Apresentar os resultados e, com o seu ok,** enviar a branch `etapa-4-frases-historia`, que já contém a etapa 3.
 - [ ] **6. Você:** apontar o Render para ela e publicar.
 - [ ] **7. Você:** validar as etapas 3 e 4 no celular e no WhatsApp, com uma lista só. Só então a branch entra na `main`, e o Render volta a apontar para ela.
 
