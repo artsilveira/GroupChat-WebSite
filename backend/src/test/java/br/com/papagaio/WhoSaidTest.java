@@ -292,8 +292,8 @@ class WhoSaidTest extends GroupTestBase {
         List<String> answers = new ArrayList<>();
         for (MockHttpServletRequestBuilder attempt : List.of(
                 delete("/api/polls/" + poll), post("/api/polls/" + poll + "/close"), get(quote), delete(quote),
-                post(quote + "/seen"), post(quote + "/reaction").param("kind", "HAHA"),
-                delete(quote + "/reaction"))) {
+                post(quote + "/seen"), delete(quote + "/reaction"),
+                post(quote + "/reaction").param("kind", "HAHA"))) {
             MockHttpServletResponse response = as(member, attempt);
             answers.add(response.getStatus() + " " + response.getErrorMessage() + response.getContentAsString());
         }
