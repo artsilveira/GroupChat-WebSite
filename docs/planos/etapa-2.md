@@ -1,6 +1,6 @@
 # Etapa 2: Membros, convites e backup
 
-Status: aprovado · 23/12/2026
+Status: concluída · 24/12/2026
 
 **Objetivo:** convidar alguém pelo WhatsApp, ver a pessoa em Pessoas e ter um backup diário que já foi restaurado com sucesso.
 
@@ -363,7 +363,7 @@ O README do repositório também explica a recuperação de verdade: restaurar e
   **Para voltar:** apontar para a `main` de novo e, se o problema for a conexão, devolver `sslmode=require`. Não é preciso mexer no banco. Ensaiado: a `main` abre depois da V2 e da V3, e todos só entram de novo. Mas ela não conhece remoções, e quem foi removido voltaria a entrar. Por isso, ninguém é removido de verdade durante os testes.
 - [x] **9. Conferir o limite no site de verdade.** Dez erros pelo computador, com cabeçalhos forjados e diferentes, e o próximo dá 429. Ao mesmo tempo, você entra pelo 4G. Nos Logs do Render, o aviso sobre o `CF-Connecting-IP` não aparece. Conferido em 24/12/2026: bloqueio no 11º erro, login pelo 4G com o computador bloqueado e nenhum aviso em 24 horas. Uma primeira tentativa pelo 4G falhou, por causa não identificada, e não se repetiu.
 - [x] **10. Você:** pelo celular, convidar uma pessoa pelo WhatsApp e ver o nome dela em Pessoas. De preferência, com o site dormindo quando ela abrir o link. Gerar um link de nova senha para ela. Executar a recuperação do administrador uma vez, para não descobrir um problema no dia em que precisar. Feito em 24/12/2026, com uma segunda conta sua, que depois foi removida do grupo.
-- [ ] **11. Você:** validar a etapa. Só então a branch entra na `main`, e o Render volta a apontar para ela.
+- [x] **11. Você:** validar a etapa. Validada em 24/12/2026. Com a branch na `main`, o Render deve voltar a apontar para ela.
 
 ## Fora desta etapa
 
