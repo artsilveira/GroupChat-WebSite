@@ -6,6 +6,7 @@ import { get } from './api';
 export type Me = { displayName: string; admin: boolean };
 
 export const LOAD_FAILED = 'Não deu para carregar a página. Recarregue para tentar de novo.';
+export const GONE = 'Isto não está mais aqui.';
 
 const NAV_LINK =
   'px-6 py-4 font-medium text-muted aria-[current=page]:font-bold aria-[current=page]:text-ink';

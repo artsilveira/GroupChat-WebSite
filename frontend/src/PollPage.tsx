@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useOutletContext, useParams } from 'react-router';
 import { get, post, remove, ResponseError } from './api';
-import { LOAD_FAILED, type Me } from './Layout';
+import { GONE, LOAD_FAILED, type Me } from './Layout';
 import { Poll, type PollData } from './Poll';
 import { ShareLink } from './ShareLink';
 import { useAction } from './useAction';
@@ -79,7 +79,8 @@ function PollActions({ poll, onChange }: { poll: PollData; onChange: () => Promi
     }
     if (window.confirm(question)) {
       const response = await post(`/api/polls/${poll.id}/close`);
-      if (!response.ok) {
+      // Se ela já foi apagada, buscar de novo mostra isso.
+      if (!response.ok && response.status !== 404) {
         return FAILED;
       }
       await onChange();
@@ -136,7 +137,7 @@ export function usePoll(id: string) {
     } catch (failure) {
       // 400 é um link cortado, que não leva a enquete nenhuma.
       const gone = failure instanceof ResponseError && [400, 404].includes(failure.status);
-      setProblem(gone ? 'Isto não está mais aqui.' : LOAD_FAILED);
+      setProblem(gone ? GONE : LOAD_FAILED);
     }
   }
 

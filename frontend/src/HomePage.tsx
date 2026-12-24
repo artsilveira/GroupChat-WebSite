@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useOutletContext } from 'react-router';
 import { get, post } from './api';
-import { LOAD_FAILED, type Me } from './Layout';
+import { GONE, LOAD_FAILED, type Me } from './Layout';
 import { describeResult, Poll, type PollData } from './Poll';
 import { useAction } from './useAction';
 
@@ -54,6 +54,16 @@ function Polls() {
       .catch(() => setError(LOAD_FAILED));
   }, []);
 
+  async function reload() {
+    try {
+      const recent = await load();
+      setError(recent.some((poll) => poll.id === featuredId) ? '' : GONE);
+    } catch {
+      // O voto já foi guardado, então o aviso não pode ser o de voto que falhou.
+      setError(LOAD_FAILED);
+    }
+  }
+
   const featured = polls.find((poll) => poll.id === featuredId);
   const others = polls.filter((poll) => poll !== featured);
   const open = others.filter((poll) => poll.open);
@@ -67,7 +77,7 @@ function Polls() {
       {(featured || open.length > 0) && (
         <section className="mt-8">
           <h2 className="mb-3 text-lg font-semibold">Aberto agora</h2>
-          {featured && <Poll poll={featured} heading="h3" onChange={load} />}
+          {featured && <Poll poll={featured} heading="h3" onChange={reload} />}
           <PollLines polls={open} describe={describeVote} />
         </section>
       )}

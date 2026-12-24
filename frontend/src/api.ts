@@ -15,7 +15,11 @@ export async function create<T>(path: string, body?: URLSearchParams): Promise<T
 }
 
 export async function remove(path: string): Promise<void> {
-  requireOk(path, await change('DELETE', path));
+  const response = await change('DELETE', path);
+  // Se já tinha sido apagado, o resultado é o mesmo.
+  if (response.status !== 404) {
+    requireOk(path, response);
+  }
 }
 
 async function change(method: string, path: string, body?: URLSearchParams): Promise<Response> {

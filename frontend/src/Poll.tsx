@@ -20,7 +20,7 @@ type Option = { id: string; label: string; votes: number | null; voters: string[
 type Props = {
   poll: PollData;
   /** Busca a enquete de novo. */
-  onChange: () => Promise<unknown>;
+  onChange: () => Promise<void>;
   heading?: 'h1' | 'h3';
 };
 

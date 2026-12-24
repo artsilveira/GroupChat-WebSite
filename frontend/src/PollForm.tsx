@@ -2,6 +2,7 @@ import { type SubmitEvent, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { create, get, post } from './api';
 import { Field } from './Field';
+import { GONE } from './Layout';
 import type { PollData } from './Poll';
 import { usePoll } from './PollPage';
 import { useAction } from './useAction';
@@ -24,6 +25,11 @@ export function NewPollPage() {
 
 export function EditPollPage() {
   const { id = '' } = useParams();
+  // Outro endereço é outra enquete, para o formulário de uma nunca ser salvo na outra.
+  return <EditPoll key={id} id={id} />;
+}
+
+function EditPoll({ id }: { id: string }) {
   const { poll, problem } = usePoll(id);
   const navigate = useNavigate();
 
@@ -32,6 +38,9 @@ export function EditPollPage() {
     if (response.status === 409) {
       const { open } = await get<PollData>(`/api/polls/${id}`);
       return open ? 'Alguém já votou, então não dá mais para editar.' : 'A enquete já encerrou.';
+    }
+    if (response.status === 404) {
+      return GONE;
     }
     if (!response.ok) {
       return FAILED;
@@ -66,7 +75,7 @@ function PollForm({ title, submitLabel, poll, onSave }: Props) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    const body = new URLSearchParams({ kind, question: String(data.get('question')) });
+    const body = new URLSearchParams({ kind, question: String(data.get('question')).trim() });
     if (kind === 'COMMON') {
       const options = data.getAll('option').map((option) => String(option).trim());
       const problems = findProblems(options);
