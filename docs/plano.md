@@ -53,6 +53,8 @@ O backup vem aqui porque a etapa 3 já guarda enquetes e votos de verdade. **A e
 - Envio ao WhatsApp, com a prévia mostrando só a pergunta. Quem não está conectado entra e volta para a mesma enquete.
 - Início com "Aberto agora" e "Novidades".
 
+Detalhamento em [planos/etapa-3.md](planos/etapa-3.md).
+
 ### 4. Frases e História
 
 - Guardar uma frase com autor, contexto e data aproximada.
