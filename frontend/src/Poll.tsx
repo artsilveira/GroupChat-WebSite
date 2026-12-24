@@ -20,7 +20,7 @@ type Option = { id: string; label: string; votes: number | null; voters: string[
 type Props = {
   poll: PollData;
   /** Busca a enquete de novo. */
-  onChange: () => Promise<void>;
+  onChange: () => Promise<unknown>;
   heading?: 'h1' | 'h3';
 };
 
@@ -115,20 +115,21 @@ function OptionContent({ poll, option }: { poll: PollData; option: Option }) {
       Seu voto
     </span>
   );
-  const showVoters = option.voters !== null && option.voters.length > 0;
+  // Vazio se ninguém votou nela ou se o voto é secreto.
+  const voters = names.format(option.voters ?? []);
   return (
     <>
       <span className="flex items-center gap-3">
         <span className="grow font-semibold wrap-anywhere">{option.label}</span>
-        {!showVoters && mark}
+        {!voters && mark}
         {option.votes !== null && (
           <span className="shrink-0 text-sm">{countVotes(option.votes)}</span>
         )}
       </span>
       {/* O selo fica com os nomes para não quebrar o texto da opção, o que moveria a tela no toque. */}
-      {showVoters && (
+      {voters && (
         <span className="mt-0.5 flex items-center gap-3 text-sm">
-          <span className="grow py-0.5 wrap-anywhere">{names.format(option.voters!)}</span>
+          <span className="grow py-0.5 wrap-anywhere">{voters}</span>
           {mark}
         </span>
       )}

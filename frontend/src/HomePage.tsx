@@ -67,15 +67,7 @@ function Polls() {
       {(featured || open.length > 0) && (
         <section className="mt-8">
           <h2 className="mb-3 text-lg font-semibold">Aberto agora</h2>
-          {featured && (
-            <Poll
-              poll={featured}
-              heading="h3"
-              onChange={async () => {
-                await load();
-              }}
-            />
-          )}
+          {featured && <Poll poll={featured} heading="h3" onChange={load} />}
           <PollLines polls={open} describe={describeVote} />
         </section>
       )}

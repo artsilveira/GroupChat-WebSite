@@ -24,6 +24,7 @@ function PollDetails({ id }: { id: string }) {
     <div className="grid gap-6">
       <Poll poll={poll} onChange={load} />
       {poll.open && poll.myOption && <AnotherPoll />}
+      {/* Ao encerrar, ele começa do zero, para o "Link copiado." de antes sumir. */}
       <ShareLink
         key={String(poll.open)}
         url={url}

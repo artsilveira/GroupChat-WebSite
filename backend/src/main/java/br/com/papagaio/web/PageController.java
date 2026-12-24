@@ -37,11 +37,10 @@ class PageController {
     /** O WhatsApp lê este HTML sem login e sem executar o site, então ele só pode trazer a pergunta. */
     @GetMapping(path = "/enquetes/{id}", produces = HTML)
     String poll(@PathVariable String id) throws IOException {
-        String page = INDEX.getContentAsString(StandardCharsets.UTF_8);
-        return parse(id)
+        String preview = parse(id)
                 .flatMap(poll -> polls.findQuestion(poll).map(question -> preview(poll, question)))
-                .map(preview -> page.replace("</head>", preview + "</head>"))
-                .orElse(page);
+                .orElse("");
+        return INDEX.getContentAsString(StandardCharsets.UTF_8).replace("</head>", preview + "</head>");
     }
 
     /** Usado pelo Render para saber se o site está no ar. Não consulta o banco, para o Neon poder dormir. */

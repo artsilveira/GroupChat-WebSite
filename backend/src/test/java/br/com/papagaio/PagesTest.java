@@ -7,11 +7,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -68,7 +67,7 @@ class PagesTest extends IntegrationTest {
                     return request;
                 }));
 
-        assertThat(previewOf(html)).containsEntry("og:url", "https://oficial.test/enquetes/" + poll);
+        assertThat(previewOf(html)).contains(Map.entry("og:url", "https://oficial.test/enquetes/" + poll));
         assertThat(html).doesNotContain("falso.test");
     }
 
@@ -87,7 +86,7 @@ class PagesTest extends IntegrationTest {
         String html = open(get("/enquetes/" + poll));
 
         assertThat(html).doesNotContain("<script>").contains("&lt;script&gt;");
-        assertThat(previewOf(html)).containsEntry("og:title", question);
+        assertThat(previewOf(html)).contains(Map.entry("og:title", question));
     }
 
     @ParameterizedTest
@@ -140,10 +139,9 @@ class PagesTest extends IntegrationTest {
     }
 
     /** As marcas que o WhatsApp lê, dentro do head. */
-    private static Map<String, String> previewOf(String html) {
+    private static List<Map.Entry<String, String>> previewOf(String html) {
         String head = html.substring(html.indexOf("<head>"), html.indexOf("</head>"));
         return Pattern.compile("<meta property=\"([^\"]*)\" content=\"([^\"]*)\" />").matcher(head).results()
-                .collect(Collectors.toMap(
-                        tag -> tag.group(1), tag -> HtmlUtils.htmlUnescape(tag.group(2)), (a, b) -> b, LinkedHashMap::new));
+                .map(tag -> Map.entry(tag.group(1), HtmlUtils.htmlUnescape(tag.group(2)))).toList();
     }
 }

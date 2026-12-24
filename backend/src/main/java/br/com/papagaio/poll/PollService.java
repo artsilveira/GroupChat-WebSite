@@ -33,7 +33,8 @@ class PollService {
     }
 
     PollView find(UUID poll, UUID viewer) {
-        return view(List.of(polls.find(poll).orElseThrow(PollService::notFound)), viewer).getFirst();
+        Poll found = polls.find(poll).orElseThrow(PollService::notFound);
+        return view(List.of(found), viewer).getFirst();
     }
 
     List<PollView> findRecent(UUID viewer) {

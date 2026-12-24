@@ -71,14 +71,16 @@ class PollTest extends PollTestBase {
         vote(bia, poll, "Duna");
         vote(davi, poll, "Ainda estou aqui");
 
-        for (boolean open : List.of(true, false)) {
-            if (!open) {
-                close(davi, poll);
-            }
-            assertThat(read(arthur, poll)).containsEntry("open", open).containsEntry("votes", 3);
-            assertThat(ofOptions(read(arthur, poll), "votes")).containsExactly(2, 1);
-            assertThat(ofOptions(read(arthur, poll), "voters"))
-                    .containsExactly(List.of("Bia", "Caio"), List.of("Davi"));
+        Map<String, Object> whileOpen = read(arthur, poll);
+        close(davi, poll);
+        Map<String, Object> afterClosing = read(arthur, poll);
+
+        assertThat(whileOpen).containsEntry("open", true);
+        assertThat(afterClosing).containsEntry("open", false);
+        for (Map<String, Object> seen : List.of(whileOpen, afterClosing)) {
+            assertThat(seen).containsEntry("votes", 3);
+            assertThat(ofOptions(seen, "votes")).containsExactly(2, 1);
+            assertThat(ofOptions(seen, "voters")).containsExactly(List.of("Bia", "Caio"), List.of("Davi"));
         }
     }
 
@@ -353,19 +355,17 @@ class PollTest extends PollTestBase {
     /** Segura a enquete até as duas ações estarem esperando por ela, uma atrás da outra. */
     private List<Integer> inOrder(String poll, Callable<MockHttpServletResponse> first,
             Callable<MockHttpServletResponse> second) throws Exception {
-        CompletableFuture<Integer> firstStatus;
-        CompletableFuture<Integer> secondStatus;
         try (Connection holder = DriverManager.getConnection(
                 POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())) {
             holder.setAutoCommit(false);
             holder.createStatement().execute("select from polls where id = '" + poll + "' for update");
-            firstStatus = inBackground(first);
+            CompletableFuture<Integer> firstStatus = inBackground(first);
             await().atMost(Duration.ofSeconds(10)).until(() -> waitingForLocks() == 1);
-            secondStatus = inBackground(second);
+            CompletableFuture<Integer> secondStatus = inBackground(second);
             await().atMost(Duration.ofSeconds(10)).until(() -> waitingForLocks() == 2);
             holder.commit();
+            return List.of(firstStatus.get(), secondStatus.get());
         }
-        return List.of(firstStatus.get(), secondStatus.get());
     }
 
     private static CompletableFuture<Integer> inBackground(Callable<MockHttpServletResponse> action) {
