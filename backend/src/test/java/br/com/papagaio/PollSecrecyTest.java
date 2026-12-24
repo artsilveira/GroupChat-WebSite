@@ -11,7 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /** "Quem do grupo?" nunca revela quem votou em quem, nem os totais antes da hora. As opções são Arthur, Bia, Caio e Davi. */
-class PollSecrecyTest extends PollTestBase {
+class PollSecrecyTest extends GroupTestBase {
     private String poll;
 
     @BeforeEach

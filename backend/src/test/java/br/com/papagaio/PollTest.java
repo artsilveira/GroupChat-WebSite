@@ -1,24 +1,19 @@
 package br.com.papagaio;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
 import jakarta.servlet.http.Cookie;
-import java.sql.Connection;
-import java.sql.DriverManager;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionException;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -29,7 +24,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.http.HttpMethod;
 import org.springframework.mock.web.MockHttpServletResponse;
 
-class PollTest extends PollTestBase {
+class PollTest extends GroupTestBase {
     @ParameterizedTest
     @CsvSource({
         "GET, /api/polls",
@@ -94,7 +89,8 @@ class PollTest extends PollTestBase {
     @Test
     void whoDeservesListsEveryoneInTheGroup() throws Exception {
         insertMember("Álvaro");
-        leave(insertMember("Eva"));
+        insertMember("Eva");
+        leave("Eva");
 
         String poll = createWhoDeserves(davi, "Quem mais atrasa?");
 
@@ -331,7 +327,7 @@ class PollTest extends PollTestBase {
         String secret = createWhoDeserves(davi, "Quem mais atrasa?");
         vote(caio, common, "Duna");
 
-        leave(jdbc.sql("select id from members where username = 'Caio'").query(UUID.class).single());
+        leave("Caio");
 
         assertThat(read(bia, common)).containsEntry("author", "Caio");
         assertThat(ofOptions(read(bia, common), "voters")).containsExactly(List.of("Caio"), List.of());
@@ -342,39 +338,5 @@ class PollTest extends PollTestBase {
     private MockHttpServletResponse edit(Cookie member, String poll, String question, String... options)
             throws Exception {
         return as(member, withOptions(post("/api/polls/" + poll + "/edit").param("question", question), options));
-    }
-
-    private void leave(UUID member) {
-        jdbc.sql("update members set left_at = now() where id = :id").param("id", member).update();
-    }
-
-    private int count(String table) {
-        return jdbc.sql("select count(*) from " + table).query(Integer.class).single();
-    }
-
-    /** Segura a enquete até as duas ações estarem esperando por ela, uma atrás da outra. */
-    private List<Integer> inOrder(String poll, Callable<MockHttpServletResponse> first,
-            Callable<MockHttpServletResponse> second) throws Exception {
-        try (Connection holder = DriverManager.getConnection(
-                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())) {
-            holder.setAutoCommit(false);
-            holder.createStatement().execute("select from polls where id = '" + poll + "' for update");
-            CompletableFuture<Integer> firstStatus = inBackground(first);
-            await().atMost(Duration.ofSeconds(10)).until(() -> waitingForLocks() == 1);
-            CompletableFuture<Integer> secondStatus = inBackground(second);
-            await().atMost(Duration.ofSeconds(10)).until(() -> waitingForLocks() == 2);
-            holder.commit();
-            return List.of(firstStatus.get(), secondStatus.get());
-        }
-    }
-
-    private static CompletableFuture<Integer> inBackground(Callable<MockHttpServletResponse> action) {
-        return CompletableFuture.supplyAsync(() -> {
-            try {
-                return action.call().getStatus();
-            } catch (Exception failure) {
-                throw new CompletionException(failure);
-            }
-        });
     }
 }

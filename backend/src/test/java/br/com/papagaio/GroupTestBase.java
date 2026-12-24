@@ -1,20 +1,27 @@
 package br.com.papagaio;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.http.Cookie;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/** Quatro pessoas conectadas e o que elas fazem com uma enquete. Arthur é o administrador. */
-abstract class PollTestBase extends IntegrationTest {
+/** Quatro pessoas conectadas e o que elas fazem no site. Arthur é o administrador. */
+abstract class GroupTestBase extends IntegrationTest {
     protected Cookie arthur;
     protected Cookie bia;
     protected Cookie caio;
@@ -98,6 +105,68 @@ abstract class PollTestBase extends IntegrationTest {
     @SuppressWarnings("unchecked")
     protected static List<Object> ofOptions(Map<String, Object> poll, String field) {
         return ((List<Map<String, Object>>) poll.get("options")).stream().map(option -> option.get(field)).toList();
+    }
+
+    /** Guarda uma frase. {@code fields} são pares de nome e valor, como "context" e o contexto. */
+    protected String keepQuote(Cookie keeper, String text, String saidBy, String... fields) throws Exception {
+        return idOf(sendQuote(keeper, text, memberId(saidBy), fields));
+    }
+
+    protected MockHttpServletResponse sendQuote(Cookie keeper, String text, String saidBy, String... fields)
+            throws Exception {
+        MockHttpServletRequestBuilder request = post("/api/quotes").param("text", text).param("saidBy", saidBy);
+        for (int i = 0; i < fields.length; i += 2) {
+            request.param(fields[i], fields[i + 1]);
+        }
+        return as(keeper, request);
+    }
+
+    protected MockHttpServletResponse react(Cookie member, String quote, String kind) throws Exception {
+        return as(member, post("/api/quotes/" + quote + "/reaction").param("kind", kind));
+    }
+
+    protected Map<String, Object> readQuote(Cookie viewer, String quote) throws Exception {
+        return JsonPath.read(textOf(viewer, "/api/quotes/" + quote), "$");
+    }
+
+    protected String memberId(String name) {
+        return jdbc.sql("select id from members where display_name = :name").param("name", name)
+                .query(UUID.class).single().toString();
+    }
+
+    /** A pessoa sai do grupo. */
+    protected void leave(String name) {
+        jdbc.sql("update members set left_at = now() where display_name = :name").param("name", name).update();
+    }
+
+    protected int count(String table) {
+        return jdbc.sql("select count(*) from " + table).query(Integer.class).single();
+    }
+
+    /** Segura a enquete até as duas ações estarem esperando por ela, uma atrás da outra. */
+    protected List<Integer> inOrder(String poll, Callable<MockHttpServletResponse> first,
+            Callable<MockHttpServletResponse> second) throws Exception {
+        try (Connection holder = DriverManager.getConnection(
+                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())) {
+            holder.setAutoCommit(false);
+            holder.createStatement().execute("select from polls where id = '" + poll + "' for update");
+            CompletableFuture<Integer> firstStatus = inBackground(first);
+            await().atMost(Duration.ofSeconds(10)).until(() -> waitingForLocks() == 1);
+            CompletableFuture<Integer> secondStatus = inBackground(second);
+            await().atMost(Duration.ofSeconds(10)).until(() -> waitingForLocks() == 2);
+            holder.commit();
+            return List.of(firstStatus.get(), secondStatus.get());
+        }
+    }
+
+    protected static CompletableFuture<Integer> inBackground(Callable<MockHttpServletResponse> action) {
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                return action.call().getStatus();
+            } catch (Exception failure) {
+                throw new CompletionException(failure);
+            }
+        });
     }
 
     protected MockHttpServletResponse as(Cookie member, MockHttpServletRequestBuilder request) throws Exception {

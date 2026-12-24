@@ -3,6 +3,7 @@ package br.com.papagaio.member;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -50,6 +51,12 @@ public class MemberRepository {
 
     public boolean isAdmin(UUID id) {
         return findById(id).filter(Member::admin).isPresent();
+    }
+
+    /** Se todas essas pessoas existem e estão no grupo. */
+    public boolean areActive(Set<UUID> ids) {
+        return jdbc.sql("select count(*) from members where id in (:ids) and left_at is null")
+                .param("ids", ids).query(Integer.class).single() == ids.size();
     }
 
     boolean isEmpty() {
