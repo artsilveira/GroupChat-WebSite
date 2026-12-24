@@ -328,10 +328,10 @@ O caminho já foi ensaiado em 23/12/2026 com dados inventados, no PostgreSQL 18.
 - [x] **3. Ensaiar os dois arquivos com dados de teste:** copiar um banco com três membros, criptografar, restaurar em outro vazio, abrir o site nele e entrar com a senha de antes. Conferir também que uma senha errada do banco faz o backup falhar sem deixar arquivo.
 - [x] **4. Você:** confirmar a versão real do banco. Em Logs, no Render, procure `PostgreSQL`: a linha que começa com `Database:` termina com a versão. Se não for 18, a imagem do backup muda para a mesma versão, e o ensaio se repete. Conferido em 23/12/2026: PostgreSQL 18.7.
 - [x] **5. Você:** criar no GitHub o repositório `papagaio-backup`, **privado**.
-- [ ] **6. Você:** gerar a chave com o comando do README, em um terminal seu. Guarde a parte secreta em dois lugares fora do GitHub e **não a cole na conversa**. Sem ela, nenhum backup abre. Só a parte pública, que começa com `age1`, vai para o repositório, no arquivo `chave-publica.txt`.
-- [ ] **7. Você:** cadastrar os dados da conexão direta do Neon como segredos do repositório: `PGHOST`, `PGDATABASE`, `PGUSER` e `PGPASSWORD`. Conferir também, nas notificações da sua conta, que o e-mail de falha do Actions está ligado.
+- [x] **6. Você:** gerar a chave com o comando do README, em um terminal seu. Guarde a parte secreta em dois lugares fora do GitHub e **não a cole na conversa**. Sem ela, nenhum backup abre. Só a parte pública, que começa com `age1`, vai para o repositório, no arquivo `chave-publica.txt`.
+- [x] **7. Você:** cadastrar os dados da conexão direta do Neon como segredos do repositório: `PGHOST`, `PGDATABASE`, `PGUSER` e `PGPASSWORD`. Conferir também, nas notificações da sua conta, que o e-mail de falha do Actions está ligado.
 - [x] **8. Você:** rodar o backup pelo botão, baixar o arquivo e executar `restaurar.ps1`. Depois, abrir o site no banco restaurado e entrar com a sua senha. **A etapa 3 não começa sem isso.** Feito em 23/12/2026, com o backup real. A cópia também abriu com a versão da etapa 2, que aplicou a V2 e a V3 nos dados reais sem erro.
-- [ ] **9. Conferir** no dia seguinte que o backup rodou sozinho.
+- [x] **9. Conferir** no dia seguinte que o backup rodou sozinho. Rodou em 24/12/2026, às 12h45: o GitHub atrasou mais de sete horas, mas a cópia do dia foi feita.
 
 O README do repositório também explica a recuperação de verdade: restaurar em um banco novo do Neon e trocar as variáveis `SPRING_DATASOURCE_*` no Render.
 
@@ -356,7 +356,7 @@ O README do repositório também explica a recuperação de verdade: restaurar e
 
   Conferido em 23/12/2026: o cabeçalho chega, cada rede recebe o seu endereço, e nenhum pedido forjado mudou o valor. O serviço foi apagado.
 - [x] **5. Enviar a branch** ao GitHub, depois de juntar os documentos da etapa 1 na `main`. Isso não publica nada, porque o Render acompanha a `main`.
-- [ ] **6. Você:** perguntar ao suporte do Render se um Web Service público pode ser acessado sem passar pela Cloudflare, e se o `CF-Connecting-IP` é sobrescrito em todas as entradas. Não impede o envio, mas o limite por endereço só é definitivo com a resposta.
+- [ ] **6. Pendência que não bloqueia:** saber do suporte do Render se um Web Service público pode ser acessado sem passar pela Cloudflare, e se o `CF-Connecting-IP` é sobrescrito em todas as entradas. Decidido em 24/12/2026: a etapa e as próximas seguem sem esperar a resposta. Até ela chegar, o limite por endereço é uma proteção básica, e não definitiva.
 - [x] **7. Você:** com um backup recente guardado e restaurado, mudar só a conexão com o banco, sem trocar a branch. Em `SPRING_DATASOURCE_URL`, trocar `sslmode=require` por `sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory`. O site passa a exigir um certificado de uma autoridade conhecida e emitido para o endereço do banco. Testado: com `require`, ele aceita um servidor falso.
 - [x] **8. Você:** com o site funcionando, apontar o serviço do Render para a branch `etapa-2-membros`, em Settings. Depois de cada envio para a branch, publicar com **Manual Deploy**: o Render não publica sozinho.
 
