@@ -54,6 +54,8 @@ class PollService {
     }
 
     UUID create(UUID author, PollKind kind, String question, List<String> options) {
+        // "Quem disse isso?" nasce de uma frase.
+        require(kind != PollKind.WHO_SAID);
         String validQuestion = validQuestion(question);
         List<String> labels = kind == PollKind.COMMON ? validOptions(options) : List.of();
         return transaction.execute(status -> {
@@ -71,6 +73,7 @@ class PollService {
     void edit(UUID poll, UUID member, String question, List<String> options) {
         transaction.executeWithoutResult(status -> {
             Locked current = lockAsAuthor(poll, member);
+            require(current.kind() != PollKind.WHO_SAID);
             if (!current.open() || polls.hasVotes(poll)) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT);
             }

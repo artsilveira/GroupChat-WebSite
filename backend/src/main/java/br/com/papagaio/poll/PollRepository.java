@@ -4,25 +4,31 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public class PollRepository {
+    /** {@code quote} é a frase de "Quem disse isso?". O código dela, {@code quoteId}, só vem depois de encerrada. */
     record Poll(
-            UUID id, UUID authorId, String author, PollKind kind, String question, Instant closesAt, boolean open) {}
+            UUID id, UUID authorId, String author, PollKind kind, String question, String quote, UUID quoteId,
+            Instant closesAt, boolean open) {}
 
-    record Choice(UUID pollId, UUID id, String label) {}
+    public record Choice(UUID pollId, UUID id, String label, UUID memberId) {}
 
-    record Vote(UUID pollId, UUID optionId, UUID memberId, String voter) {}
+    public record Vote(UUID pollId, UUID optionId, UUID memberId, String voter) {}
 
     /** O que as regras precisam saber de uma enquete que vai mudar. */
     record Locked(UUID authorId, PollKind kind, boolean open) {}
 
     private static final String SELECT_POLL = """
-            select p.id, author_id, display_name as author, kind, question, closes_at, closes_at > now() as open
-            from polls p join members m on m.id = author_id
+            select p.id, author_id, display_name as author, kind, question, text as quote,
+                case when closes_at <= now() then quote_id end as quote_id, closes_at, closes_at > now() as open
+            from polls p
+            join members m on m.id = author_id
+            left join quotes q on q.id = quote_id
             """;
 
     private final JdbcClient jdbc;
@@ -46,15 +52,15 @@ public class PollRepository {
                 .query(Poll.class).list();
     }
 
-    List<Choice> findChoices(Collection<UUID> polls) {
+    public List<Choice> findChoices(Collection<UUID> polls) {
         return jdbc.sql("""
-                select poll_id, o.id, coalesce(label, display_name) as label
+                select poll_id, o.id, coalesce(label, display_name) as label, member_id
                 from poll_options o left join members m on m.id = member_id
                 where poll_id in (:polls) order by position""")
                 .param("polls", polls).query(Choice.class).list();
     }
 
-    List<Vote> findVotes(Collection<UUID> polls) {
+    public List<Vote> findVotes(Collection<UUID> polls) {
         return jdbc.sql("""
                 select poll_id, option_id, member_id, display_name as voter
                 from votes join members m on m.id = member_id
@@ -80,6 +86,21 @@ public class PollRepository {
                 select group_id, id, :kind, :question from members where id = :author returning id""")
                 .param("author", author).param("kind", kind.name()).param("question", question)
                 .query(UUID.class).single();
+    }
+
+    /** "Quem disse isso?", com as pessoas em ordem alfabética, para a posição não entregar a resposta. */
+    public UUID createWhoSaid(UUID author, UUID quote, Set<UUID> people) {
+        UUID poll = jdbc.sql("""
+                insert into polls (group_id, author_id, kind, question, quote_id)
+                select group_id, id, 'WHO_SAID', 'Quem disse isso?', :quote from members where id = :author
+                returning id""")
+                .param("author", author).param("quote", quote).query(UUID.class).single();
+        jdbc.sql("""
+                insert into poll_options (poll_id, position, member_id)
+                select :poll, row_number() over (order by display_name collate "pt-x-icu"), id
+                from members where id in (:people)""")
+                .param("poll", poll).param("people", people).update();
+        return poll;
     }
 
     void addOptions(UUID poll, List<String> labels) {
@@ -126,7 +147,18 @@ public class PollRepository {
         jdbc.sql("update polls set closes_at = clock_timestamp() where id = :poll").param("poll", poll).update();
     }
 
+    /**
+     * Quem apaga uma frase espera primeiro pela enquete dela, como quem apaga a enquete. Na mesma ordem, um nunca trava
+     * o outro.
+     */
+    public void lockWhoSaid(UUID quote) {
+        jdbc.sql("select from polls where quote_id = :quote for update").param("quote", quote).query().listOfRows();
+    }
+
+    /** Em "Quem disse isso?", a frase vai junto. */
     void delete(UUID poll) {
+        jdbc.sql("delete from quotes where id = (select quote_id from polls where id = :poll)")
+                .param("poll", poll).update();
         jdbc.sql("delete from polls where id = :poll").param("poll", poll).update();
     }
 }

@@ -1,6 +1,8 @@
 package br.com.papagaio.quote;
 
+import br.com.papagaio.quote.QuoteRepository.NewQuote;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -30,6 +32,7 @@ class QuoteController {
         return quotes.find(id, idOf(member));
     }
 
+    /** Com outras duas pessoas em {@code other}, vira "Quem disse isso?", e o código devolvido é o da enquete. */
     @PostMapping
     Created create(
             @RequestParam String text,
@@ -37,8 +40,11 @@ class QuoteController {
             @RequestParam(defaultValue = "") String context,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate day,
             @RequestParam(required = false) Integer year,
+            @RequestParam(defaultValue = "") List<UUID> other,
             Authentication member) {
-        return new Created(quotes.keep(idOf(member), text, saidBy, context, day, year));
+        NewQuote quote = QuoteService.validQuote(text, saidBy, context, day, year);
+        return new Created(
+                other.isEmpty() ? quotes.keep(idOf(member), quote) : quotes.ask(idOf(member), quote, other));
     }
 
     @PostMapping("/{id}/seen")

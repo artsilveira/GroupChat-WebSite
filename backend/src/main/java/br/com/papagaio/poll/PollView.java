@@ -12,6 +12,8 @@ record PollView(
         UUID id,
         PollKind kind,
         String question,
+        String quote,
+        UUID quoteId,
         String author,
         boolean mine,
         boolean open,
@@ -23,22 +25,38 @@ record PollView(
     /** Com menos votos que isto, o total de "Quem do grupo?" entregaria quem votou em quem. */
     private static final int MIN_SECRET_VOTES = 3;
 
+    /** O que cada tipo deixa ver. Um tipo novo não compila até alguém decidir. */
+    private static boolean showsTotals(Poll poll, int votes) {
+        return switch (poll.kind()) {
+            case COMMON -> true;
+            case WHO_DESERVES -> !poll.open() && votes >= MIN_SECRET_VOTES;
+            case WHO_SAID -> false;
+        };
+    }
+
+    private static boolean showsVoters(Poll poll) {
+        return switch (poll.kind()) {
+            case COMMON -> true;
+            case WHO_DESERVES, WHO_SAID -> false;
+        };
+    }
+
     /** {@code votes} e {@code voters} são nulos quando a pessoa ainda não pode ver, ou nunca vai poder. */
     record Option(UUID id, String label, Integer votes, List<String> voters) {}
 
     static PollView of(Poll poll, List<Choice> choices, List<Vote> votes, UUID viewer) {
-        boolean secret = poll.kind() == PollKind.WHO_DESERVES;
-        boolean showTotals = !secret || (!poll.open() && votes.size() >= MIN_SECRET_VOTES);
+        boolean showTotals = showsTotals(poll, votes.size());
+        boolean showVoters = showsVoters(poll);
         List<Option> options = choices.stream().map(choice -> {
             List<String> voters = votes.stream()
                     .filter(vote -> vote.optionId().equals(choice.id())).map(Vote::voter).toList();
             return new Option(
-                    choice.id(), choice.label(), showTotals ? voters.size() : null, secret ? null : voters);
+                    choice.id(), choice.label(), showTotals ? voters.size() : null, showVoters ? voters : null);
         }).toList();
         UUID myOption = votes.stream()
                 .filter(vote -> vote.memberId().equals(viewer)).map(Vote::optionId).findFirst().orElse(null);
         return new PollView(
-                poll.id(), poll.kind(), poll.question(), poll.author(), poll.authorId().equals(viewer),
-                poll.open(), poll.closesAt(), votes.size(), myOption, options);
+                poll.id(), poll.kind(), poll.question(), poll.quote(), poll.quoteId(), poll.author(),
+                poll.authorId().equals(viewer), poll.open(), poll.closesAt(), votes.size(), myOption, options);
     }
 }

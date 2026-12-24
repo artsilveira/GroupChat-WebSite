@@ -14,7 +14,7 @@ import org.springframework.stereotype.Repository;
 class QuoteRepository {
     record Quote(
             UUID id, String text, UUID saidById, String saidBy, UUID keptById, String keptBy, Instant keptAt,
-            String context, LocalDate saidOn, boolean yearOnly) {
+            String context, LocalDate saidOn, boolean yearOnly, UUID pollId) {
 
         boolean canBeDeletedBy(UUID member, boolean admin) {
             return admin || member.equals(saidById) || member.equals(keptById);
@@ -32,7 +32,7 @@ class QuoteRepository {
     private static final String SELECT_QUOTE = """
             select q.id, text, said_by as said_by_id, said.display_name as said_by, q.kept_by as kept_by_id,
                 keeper.display_name as kept_by, coalesce(closes_at, q.created_at) as kept_at,
-                context, said_on, year_only
+                context, said_on, year_only, p.id as poll_id
             from quotes q
             join members said on said.id = said_by
             join members keeper on keeper.id = q.kept_by
@@ -92,7 +92,8 @@ class QuoteRepository {
                 .param("quote", quote).param("member", member).update();
     }
 
-    void delete(UUID quote) {
-        jdbc.sql("delete from quotes where id = :quote").param("quote", quote).update();
+    /** Falso se outra pessoa apagou antes. */
+    boolean delete(UUID quote) {
+        return jdbc.sql("delete from quotes where id = :quote").param("quote", quote).update() == 1;
     }
 }
