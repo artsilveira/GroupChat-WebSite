@@ -94,7 +94,7 @@ function Result({ poll }: { poll: PollData }) {
     <ul className="grid gap-2">
       {poll.options
         .toSorted((a, b) => b.votes! - a.votes!)
-        // Em "Quem merece?", ninguém aparece com um zero ao lado do nome.
+        // Em "Quem do grupo?", ninguém aparece com um zero ao lado do nome.
         .filter((option) => poll.kind === 'COMMON' || option.votes! > 0)
         .map((option) => (
           <li

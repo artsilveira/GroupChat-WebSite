@@ -69,7 +69,7 @@ Quem disse é avisado no topo do Início quando a frase é guardada. Em "Quem di
 
 ### Enquetes
 
-| | Comum | Quem merece? | Quem disse isso? |
+| | Comum | Quem do grupo? | Quem disse isso? |
 |---|---|---|---|
 | **Opções** | Livres | Membros | Exatamente três membros, um deles certo |
 | **Enquanto aberta** | Parcial e nomes visíveis | Só o número de votos | Só o número de votos |
@@ -82,7 +82,7 @@ Quem disse é avisado no topo do Início quando a frase é guardada. Em "Quem di
 - O voto pode ser trocado até o encerramento.
 - A enquete só pode ser editada antes do primeiro voto. Depois, só apagada.
 
-**Quem merece?**
+**Quem do grupo?**
 
 - O resultado já funciona como um ranking.
 - Precisa de pelo menos três votos, para preservar o segredo. Abaixo disso, encerra sem resultado, não gera título e não entra na História.
@@ -97,7 +97,7 @@ Quem disse é avisado no topo do Início quando a frase é guardada. Em "Quem di
 
 ### Títulos
 
-Um título nasce de uma "Quem merece?" encerrada, quando alguém achar que faz sentido. De "Quem mais atrasa?" pode sair "Sem relógio".
+Um título nasce de uma "Quem do grupo?" encerrada, quando alguém achar que faz sentido. De "Quem mais atrasa?" pode sair "Sem relógio".
 
 - Qualquer membro pode criar o título, no máximo um por enquete.
 - Em caso de empate, vai para todos os empatados.
@@ -145,7 +145,7 @@ Títulos e depoimentos aparecem na hora, sem aprovação prévia, para que os pe
 |---|---|
 | Frase guardada com autor | Automaticamente |
 | "Quem disse isso?" encerrada | Automaticamente, como frase |
-| "Quem merece?" encerrada, com três votos ou mais | Automaticamente |
+| "Quem do grupo?" encerrada, com três votos ou mais | Automaticamente |
 | Enquete comum encerrada | Se alguém guardar |
 | Publicação | Se alguém guardar |
 | Jogo ou série abandonado | Não entra, fica no cemitério |
@@ -236,7 +236,7 @@ Tirar do perfil é reversível, não avisa ninguém e só afeta o perfil. Apagar
 | Ideia | Onde está agora |
 |---|---|
 | Rede social | Publicações e Início |
-| Rankings | Enquete "Quem merece?" |
+| Rankings | Enquete "Quem do grupo?" |
 | Enquetes | Enquete comum |
 | Fofocas | Publicação assinada |
 | Confissões anônimas | Fora da primeira versão, a reconsiderar |

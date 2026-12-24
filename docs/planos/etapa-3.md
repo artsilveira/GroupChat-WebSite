@@ -16,9 +16,9 @@ O que os documentos aprovados não diziam, e o que escolhi:
 
 | Decisão | Escolha | Por quê |
 |---|---|---|
-| Quem aparece em "Quem merece?" | Todos do grupo, inclusive quem criou | Quem cria não escolhe alvos nem deixa alguém de fora. É também um toque a menos |
+| Quem aparece em "Quem do grupo?" | Todos do grupo, inclusive quem criou | Quem cria não escolhe alvos nem deixa alguém de fora. É também um toque a menos |
 | Votar em si mesmo | Pode | O voto é secreto, e proibir exigiria explicar a recusa |
-| Quem ficou sem votos em "Quem merece?" | Não aparece no resultado | Ninguém é exposto com um zero ao lado do nome |
+| Quem ficou sem votos em "Quem do grupo?" | Não aparece no resultado | Ninguém é exposto com um zero ao lado do nome |
 | Empate | Os empatados aparecem juntos, sem desempate | O site não escolhe um vencedor pelo grupo |
 | Opções da enquete comum | De 2 a 10, e cada pessoa vota em uma | Cabe em uma tela de celular. Voto múltiplo só se vocês sentirem falta |
 | Tirar o voto | Não dá, só trocar | É a regra aprovada. Um botão a menos |
@@ -36,14 +36,14 @@ O que os documentos aprovados não diziam, e o que escolhi:
 
 As das etapas 1 e 2 continuam. Além delas:
 
-- **O segredo é garantido no servidor.** Em "Quem merece?", a resposta nunca traz quem votou em quem. Os totais só saem depois de encerrada e com três votos ou mais.
+- **O segredo é garantido no servidor.** Em "Quem do grupo?", a resposta nunca traz quem votou em quem. Os totais só saem depois de encerrada e com três votos ou mais.
 - **Nada mostra nem envia quem falta votar.**
 - **Nenhuma tarefa agendada.** Uma enquete está aberta enquanto `closes_at` não chegou. Encerrar é trazer essa data para agora.
 - **A tela não se atualiza sozinha.** Ela busca os votos ao abrir e depois de cada ação. Consultar de tempos em tempos impediria o Neon de dormir.
 
 ## Como funciona
 
-**Criar.** Davi toca em **+**, escolhe "Comum" ou "Quem merece?" e escreve a pergunta. Na comum, escreve também as opções. Depois vê a enquete pronta, com "Enviar".
+**Criar.** Davi toca em **+**, escolhe "Comum" ou "Quem do grupo?" e escreve a pergunta. Na comum, escreve também as opções. Depois vê a enquete pronta, com "Enviar".
 
 **Votar.** Bia toca no link do WhatsApp. Se não estiver conectada, entra e volta para a mesma enquete. Ela toca em uma opção, e o voto já vale. Tocar em outra troca o voto. Se houver outra enquete aberta em que ela não votou, um link aparece abaixo.
 
@@ -56,8 +56,8 @@ As das etapas 1 e 2 continuam. Além delas:
 | | Enquanto aberta | Encerrada |
 |---|---|---|
 | **Comum** | Votos e nomes em cada opção | O mesmo, com o resultado final |
-| **Quem merece?**, 3 votos ou mais | Só quantos votaram | Os totais, sem nomes de quem votou |
-| **Quem merece?**, menos de 3 votos | Só quantos votaram | "Encerrada sem votos suficientes" |
+| **Quem do grupo?**, 3 votos ou mais | Só quantos votaram | Os totais, sem nomes de quem votou |
+| **Quem do grupo?**, menos de 3 votos | Só quantos votaram | "Encerrada sem votos suficientes" |
 
 Cada pessoa sempre vê o próprio voto.
 
@@ -182,7 +182,7 @@ Dentro de `options`, `votes` e `voters` são `null` quando a pessoa ainda não p
 | `editNeverLosesAVote` | edição e primeiro voto ao mesmo tempo, várias vezes: nunca os dois dão certo |
 | `authorAndAdministratorDelete` | 403 para outro membro; depois de apagar, 404 e nenhuma linha em `poll_options` e `votes` |
 | `listShowsOpenAndRecentPolls` | uma aberta, uma encerrada há 6 dias e nenhuma encerrada há 8 |
-| `oldClosedPollOpensOnlyByTheLink` | encerrada há 8 dias, ela não aparece em `GET /api/polls`, mas `GET /api/polls/{id}` dá 200 com `open` falso e o resultado: votos e nomes na comum, só os totais em "Quem merece?" com três votos |
+| `oldClosedPollOpensOnlyByTheLink` | encerrada há 8 dias, ela não aparece em `GET /api/polls`, mas `GET /api/polls/{id}` dá 200 com `open` falso e o resultado: votos e nomes na comum, só os totais em "Quem do grupo?" com três votos |
 | `whoLeavesStaysInThePoll` | o nome, o voto e as enquetes de quem saiu continuam |
 
 - [x] **2. Escrever `PollSecrecyTest`**, que lê o texto inteiro da resposta, e não só os campos esperados:
@@ -241,18 +241,18 @@ As três páginas novas entram também em `sitePagesOpenWithoutLogin`.
 - [x] **3. `Poll`**, usado no Início e na página:
   - Quem perguntou, a pergunta, as opções e uma linha com "3 votos, fecha em 4 dias".
   - Cada opção é um botão da largura da tela. A escolhida fica marcada em amarelo e com "Seu voto", para não depender só da cor.
-  - Na comum, cada opção mostra os votos e os nomes. Em "Quem merece?" aberta, a linha final é "Voto secreto. 3 votos, fecha em 4 dias".
-  - Encerrada: as opções viram linhas com o total, da mais votada para a menos votada. Em "Quem merece?", só quem recebeu votos.
+  - Na comum, cada opção mostra os votos e os nomes. Em "Quem do grupo?" aberta, a linha final é "Voto secreto. 3 votos, fecha em 4 dias".
+  - Encerrada: as opções viram linhas com o total, da mais votada para a menos votada. Em "Quem do grupo?", só quem recebeu votos.
   - Voto recusado porque encerrou: "A enquete já encerrou.", e o resultado aparece no lugar.
 - [x] **4. `PollPage`**, em `/enquetes/{id}`:
   - Abaixo da enquete, "Enviar" e "Copiar link" para qualquer pessoa. Depois de encerrada, o botão de quem criou é "Enviar resultado".
   - Depois do voto, se houver outra aberta sem o voto da pessoa: "Também está aberta:" e a pergunta, como link.
   - Em "Opções", para quem criou: "Editar", enquanto não houver votos, "Encerrar agora" e "Apagar". Para o administrador, nas enquetes dos outros, só "Apagar".
-  - Encerrar pede confirmação: "Encerrar agora? Ninguém mais vota, e não dá para reabrir." Em "Quem merece?" com menos de três votos, acrescenta: "Com menos de três votos, o resultado não aparece."
+  - Encerrar pede confirmação: "Encerrar agora? Ninguém mais vota, e não dá para reabrir." Em "Quem do grupo?" com menos de três votos, acrescenta: "Com menos de três votos, o resultado não aparece."
   - Apagar pede confirmação: "Apagar esta enquete? Ela some do site com todos os votos."
   - Enquete que não existe: "Isto não está mais aqui."
 - [x] **5. `PollForm`**, em `/enquetes/nova` e `/enquetes/{id}/editar`:
-  - A escolha entre "Comum", com "Todos veem quem votou em quê", e "Quem merece?", com "Voto secreto entre as pessoas do grupo". Ao editar, o tipo não muda.
+  - A escolha entre "Comum", com "Todos veem quem votou em quê", e "Quem do grupo?", com "Voto secreto entre as pessoas do grupo". Ao editar, o tipo não muda.
   - O campo "Pergunta". Na comum, começa com duas opções, e "Mais uma opção" acrescenta até dez. As vazias são ignoradas.
   - Erros junto do campo e específicos, como na criação de senha: "Escreva pelo menos duas opções.", "Essa opção está repetida.", "Pergunta longa demais. O máximo é 140 caracteres, e essa tem 152."
   - Edição recusada: "Alguém já votou, então não dá mais para editar."
@@ -262,7 +262,7 @@ As três páginas novas entram também em `sitePagesOpenWithoutLogin`.
   - **Novidades:** as encerradas nos últimos 7 dias, uma por linha, com o resultado curto: "Duna, 4 votos", "Caio e Bia, 3 votos cada" ou "Encerrada sem votos suficientes".
   - Bloco vazio não aparece, e não há aviso de que está vazio.
 - [x] **7. `Layout`:** o **+** entra no meio da barra, com o nome "Criar" para leitores de tela.
-- [x] **8. Conferir** no navegador, em 390 px, claro, escuro e só com teclado: criar os dois tipos, votar, trocar o voto, editar, encerrar, apagar, abrir um link sem estar conectado, prazo vencido com a página aberta, pergunta de 140 caracteres sem espaços e as mensagens de erro. No painel de rede, as respostas de uma "Quem merece?" aberta não trazem votos nem nomes.
+- [x] **8. Conferir** no navegador, em 390 px, claro, escuro e só com teclado: criar os dois tipos, votar, trocar o voto, editar, encerrar, apagar, abrir um link sem estar conectado, prazo vencido com a página aberta, pergunta de 140 caracteres sem espaços e as mensagens de erro. No painel de rede, as respostas de uma "Quem do grupo?" aberta não trazem votos nem nomes.
 - [x] **9. Rodar** `npm test` e `npm run build`. Esperado: passam. Commit: `Telas das enquetes`.
 
 ### Tarefa 4: Publicar e validar

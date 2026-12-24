@@ -20,7 +20,7 @@ record PollView(
         UUID myOption,
         List<Option> options) {
 
-    /** Com menos votos que isto, o total de "Quem merece?" entregaria quem votou em quem. */
+    /** Com menos votos que isto, o total de "Quem do grupo?" entregaria quem votou em quem. */
     private static final int MIN_SECRET_VOTES = 3;
 
     /** {@code votes} e {@code voters} são nulos quando a pessoa ainda não pode ver, ou nunca vai poder. */

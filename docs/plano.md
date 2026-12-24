@@ -48,7 +48,7 @@ O backup vem aqui porque a etapa 3 já guarda enquetes e votos de verdade. **A e
 
 ### 3. Enquetes
 
-- Enquete comum e "Quem merece?", com voto secreto e mínimo de três votos.
+- Enquete comum e "Quem do grupo?", com voto secreto e mínimo de três votos.
 - Encerramento manual ou em sete dias.
 - Envio ao WhatsApp, com a prévia mostrando só a pergunta. Quem não está conectado entra e volta para a mesma enquete.
 - Início com "Aberto agora" e "Novidades".
@@ -82,7 +82,7 @@ O piloto vem no meio de propósito. As enquetes e as frases já mostram se o gru
 ### 7. Perfis
 
 - Foto, imagem de capa e cor.
-- Títulos criados a partir de "Quem merece?".
+- Títulos criados a partir de "Quem do grupo?".
 - Depoimentos.
 - "Tirar do perfil", "Apagar de vez" e "Fora do perfil".
 

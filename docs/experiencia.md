@@ -49,8 +49,8 @@ O Início é organizado em blocos que se adaptam ao que existe.
 ## 4. Páginas de publicação e enquete
 
 - **Guardar na História** fica na página da publicação e na da enquete comum encerrada. Depois de guardado, mostra quem guardou.
-- **Criar título** fica na página de uma "Quem merece?" encerrada, abaixo do resultado. Depois de criado, dá lugar ao título.
-- **"Quem merece?" com menos de três votos** mostra só "encerrada sem votos suficientes".
+- **Criar título** fica na página de uma "Quem do grupo?" encerrada, abaixo do resultado. Depois de criado, dá lugar ao título.
+- **"Quem do grupo?" com menos de três votos** mostra só "encerrada sem votos suficientes".
 - Guardar e criar título aparecem depois do conteúdo, como opções discretas.
 
 ## 5. Página de um jogo ou série
@@ -84,7 +84,7 @@ A pessoa entra para relembrar o que aconteceu com o grupo, não para consultar u
 - **São duas datas diferentes.** A data em que algo aconteceu organiza a História. A data em que foi guardado aparece só nos detalhes do item, de forma discreta.
 - **Datas aproximadas** são aceitas e ficam no fim do ano, como "em algum momento de 2024".
 - **Filtros por tipo e atalhos por ano** são um recurso secundário e só aparecem quando há itens suficientes para precisar deles.
-- **"Quem merece?"** mostra os mais votados com os totais e o título que saiu dali, se houver.
+- **"Quem do grupo?"** mostra os mais votados com os totais e o título que saiu dali, se houver.
 - **Um item aberto** mostra contexto, data, quem guardou, reações quando o tipo permite e a opção de enviar ao WhatsApp.
 
 ## 8. Estante e cemitério

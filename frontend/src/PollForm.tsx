@@ -100,7 +100,7 @@ function PollForm({ title, submitLabel, poll, onSave }: Props) {
             <KindChoice kind="COMMON" chosen={kind} onChoose={setKind} name="Comum">
               Todos veem quem votou em quê.
             </KindChoice>
-            <KindChoice kind="WHO_DESERVES" chosen={kind} onChoose={setKind} name="Quem merece?">
+            <KindChoice kind="WHO_DESERVES" chosen={kind} onChoose={setKind} name="Quem do grupo?">
               Voto secreto entre as pessoas do grupo.
             </KindChoice>
           </fieldset>
