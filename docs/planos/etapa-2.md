@@ -289,9 +289,9 @@ A primeira versão contava por usuário. A revisão de segurança mostrou que qu
   - Antes do botão, os dois avisos: "**Votos secretos** não aparecem para ninguém no site, mas quem administra o banco de dados conseguiria ver." e "**O que você apagar** some do site na hora, mas continua nos backups por até 30 dias, ou mais nas cópias mensais."
   - Nova senha: "Oi, Ana. Seu usuário é **ana**.", o campo "Crie uma senha nova" e o botão "Salvar e entrar".
   - Link inválido: "Este link não vale mais. Peça outro a quem te enviou."
-  - A regra da senha, abaixo do campo: "De 12 a 72 caracteres. Uma frase curta funciona bem."
-  - Usuário repetido: "Esse usuário já existe. Escolha outro."
-  - Dados recusados: "Confira as regras do usuário e da senha." Pode acontecer com menos de 72 caracteres, porque cada letra com acento ocupa dois bytes.
+  - A regra da senha, abaixo do campo: "Pelo menos 12 caracteres. Uma frase curta funciona bem."
+  - Dados recusados: o campo fica marcado, e o aviso abaixo dele diz o que está errado, como "Senha curta demais. Faltam 3 caracteres para o mínimo de 12." Ele aparece ao sair do campo ou ao enviar, e acompanha a correção.
+  - Usuário repetido, no próprio campo: "Esse usuário já existe. Escolha outro."
   - Depois do 204, a própria página faz o login com o que a pessoa digitou e abre o Início com `replace`, para o código sair da barra de endereço e do botão de voltar.
 - [x] **3. `PeoplePage`**, em `/pessoas`: os nomes, um por linha. Eles viram links quando existirem perfis. Só para o administrador:
   - O campo "Nome" com o botão "Convidar". O link é montado com `window.location.origin`. O resultado mostra "Enviar", "Copiar link" e "Vale por 7 dias e uma vez só. Este link não aparece de novo."

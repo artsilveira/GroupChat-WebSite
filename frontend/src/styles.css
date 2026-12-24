@@ -15,6 +15,7 @@
   --color-line: #dce1e2;
   --color-accent: #f0b849;
   --color-on-accent: #2a1e05;
+  --color-danger: #b3261e;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -24,6 +25,7 @@
     --color-ink: #eceeed;
     --color-muted: #a5b0b3;
     --color-line: #39444a;
+    --color-danger: #ffb4a9;
   }
 }
 

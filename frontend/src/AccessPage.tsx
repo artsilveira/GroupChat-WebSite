@@ -1,6 +1,7 @@
 import { type SubmitEvent, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { post } from './api';
+import { checkPassword, checkUsername } from './credentials';
 import { Field } from './Field';
 import { useAction } from './useAction';
 
@@ -49,10 +50,11 @@ function Access({ token }: { token: string }) {
   const isInvite = username === null;
   const submitLabel = isInvite ? 'Entrar no Papagaio' : 'Salvar e entrar';
 
-  async function enter(form: FormData) {
+  async function enter(form: HTMLFormElement) {
+    const data = new FormData(form);
     const credentials = {
-      username: String(form.get('username')),
-      password: String(form.get('password')),
+      username: String(data.get('username')).trim(),
+      password: String(data.get('password')),
     };
     const response = await post(
       '/api/access-links/use',
@@ -61,13 +63,16 @@ function Access({ token }: { token: string }) {
     switch (response.status) {
       case 204:
         break;
-      case 400:
-        return isInvite ? 'Confira as regras do usuário e da senha.' : 'Confira a regra da senha.';
       case 404:
         setUnavailable(INVALID_LINK);
         return;
       case 409:
-        return 'Esse usuário já existe. Escolha outro.';
+        // O aviso aparece no próprio campo e sai quando a pessoa muda o usuário.
+        form
+          .querySelector<HTMLInputElement>('[name=username]')!
+          .setCustomValidity('Esse usuário já existe. Escolha outro.');
+        form.reportValidity();
+        return;
       default:
         return TRY_AGAIN;
     }
@@ -82,7 +87,7 @@ function Access({ token }: { token: string }) {
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const form = event.currentTarget;
     run(() => enter(form), TRY_AGAIN);
   }
 
@@ -98,7 +103,8 @@ function Access({ token }: { token: string }) {
         {isInvite ? (
           <Field
             label="Crie um usuário"
-            hint="De 2 a 30 letras sem acento, números, ponto, hífen ou sublinhado."
+            hint="Letras sem acento, números, ponto, hífen ou sublinhado."
+            check={checkUsername}
             name="username"
             autoComplete="username"
             spellCheck={false}
@@ -109,7 +115,8 @@ function Access({ token }: { token: string }) {
         )}
         <Field
           label={isInvite ? 'Crie uma senha' : 'Crie uma senha nova'}
-          hint="De 12 a 72 caracteres. Uma frase curta funciona bem."
+          hint="Pelo menos 12 caracteres. Uma frase curta funciona bem."
+          check={checkPassword}
           name="password"
           type="password"
           autoComplete="new-password"

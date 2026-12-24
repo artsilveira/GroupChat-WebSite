@@ -23,6 +23,7 @@ A base é a direção 4, "Quieta, com destaque". As maquetes ficam em [identidad
 | Linhas | `#dce1e2` | `#39444a` |
 | Destaque | `#f0b849` | `#f0b849` |
 | Texto sobre o destaque | `#2a1e05` | `#2a1e05` |
+| Erro em um campo | `#b3261e` | `#ffb4a9` |
 
 O amarelo marca novidade para você, votos e a ação principal da tela.
 
