@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.UUID;
 
 /** O que uma pessoa pode ver de uma enquete. É o único lugar que decide se os votos e os nomes aparecem. */
-record PollView(
+public record PollView(
         UUID id,
         PollKind kind,
         String question,
@@ -20,10 +20,13 @@ record PollView(
         Instant closesAt,
         int votes,
         UUID myOption,
-        List<Option> options) {
+        List<Option> options,
+        String keptBy,
+        Instant keptAt,
+        boolean canUnkeep) {
 
     /** Com menos votos que isto, o total de "Quem do grupo?" entregaria quem votou em quem. */
-    private static final int MIN_SECRET_VOTES = 3;
+    static final int MIN_SECRET_VOTES = 3;
 
     /** O que cada tipo deixa ver. Um tipo novo não compila até alguém decidir. */
     private static boolean showsTotals(Poll poll, int votes) {
@@ -55,8 +58,10 @@ record PollView(
         }).toList();
         UUID myOption = votes.stream()
                 .filter(vote -> vote.memberId().equals(viewer)).map(Vote::optionId).findFirst().orElse(null);
+        boolean author = poll.authorId().equals(viewer);
         return new PollView(
                 poll.id(), poll.kind(), poll.question(), poll.quote(), poll.quoteId(), poll.author(),
-                poll.authorId().equals(viewer), poll.open(), poll.closesAt(), votes.size(), myOption, options);
+                author, poll.open(), poll.closesAt(), votes.size(), myOption, options, poll.keptBy(), poll.keptAt(),
+                poll.keptById() != null && (author || poll.keptById().equals(viewer)));
     }
 }

@@ -41,14 +41,14 @@ class PollSecrecyTest extends GroupTestBase {
         vote(caio, poll, "Caio");
         vote(davi, poll, "Bia");
         String alone = textOf(arthur, "/api/polls/" + poll);
-        String listed = textOf(arthur, "/api/polls");
+        String listed = textOf(arthur, "/api/home");
 
         vote(bia, poll, "Davi");
         vote(caio, poll, "Arthur");
         vote(davi, poll, "Davi");
 
         assertThat(textOf(arthur, "/api/polls/" + poll)).isEqualTo(alone);
-        assertThat(textOf(arthur, "/api/polls")).isEqualTo(listed);
+        assertThat(textOf(arthur, "/api/home")).isEqualTo(listed);
     }
 
     @Test

@@ -14,21 +14,23 @@ public class PollRepository {
     /** {@code quote} é a frase de "Quem disse isso?". O código dela, {@code quoteId}, só vem depois de encerrada. */
     record Poll(
             UUID id, UUID authorId, String author, PollKind kind, String question, String quote, UUID quoteId,
-            Instant closesAt, boolean open) {}
+            Instant closesAt, boolean open, UUID keptById, String keptBy, Instant keptAt) {}
 
     public record Choice(UUID pollId, UUID id, String label, UUID memberId) {}
 
     public record Vote(UUID pollId, UUID optionId, UUID memberId, String voter) {}
 
     /** O que as regras precisam saber de uma enquete que vai mudar. */
-    record Locked(UUID authorId, PollKind kind, boolean open) {}
+    record Locked(UUID authorId, PollKind kind, boolean open, UUID keptBy) {}
 
     private static final String SELECT_POLL = """
-            select p.id, author_id, display_name as author, kind, question, text as quote,
-                case when closes_at <= now() then quote_id end as quote_id, closes_at, closes_at > now() as open
+            select p.id, author_id, author.display_name as author, kind, question, text as quote,
+                case when closes_at <= now() then quote_id end as quote_id, closes_at, closes_at > now() as open,
+                p.kept_by as kept_by_id, keeper.display_name as kept_by, kept_at
             from polls p
-            join members m on m.id = author_id
+            join members author on author.id = author_id
             left join quotes q on q.id = quote_id
+            left join members keeper on keeper.id = p.kept_by
             """;
 
     private final JdbcClient jdbc;
@@ -46,10 +48,25 @@ public class PollRepository {
         return jdbc.sql(SELECT_POLL + "where p.id = :id").param("id", id).query(Poll.class).optional();
     }
 
-    /** As abertas e as encerradas nos últimos 7 dias, da mais nova para a mais antiga. */
-    List<Poll> findRecent() {
-        return jdbc.sql(SELECT_POLL + "where closes_at > now() - interval '7 days' order by p.created_at desc")
+    /**
+     * As abertas e as que encerraram ou foram guardadas nos últimos 7 dias, da mais nova para a mais antiga. Encerrada,
+     * "Quem disse isso?" vira frase.
+     */
+    List<Poll> findForHome() {
+        return jdbc.sql(SELECT_POLL + """
+                where closes_at > now()
+                    or kind <> 'WHO_SAID' and coalesce(kept_at, closes_at) > now() - interval '7 days'
+                order by p.created_at desc""")
                 .query(Poll.class).list();
+    }
+
+    /** As comuns que alguém guardou e as "Quem do grupo?" com votos suficientes. */
+    List<Poll> findForHistory(int minSecretVotes) {
+        return jdbc.sql(SELECT_POLL + """
+                where closes_at <= now() and (p.kept_by is not null
+                    or kind = 'WHO_DESERVES' and (select count(*) from votes where poll_id = p.id) >= :minSecretVotes)
+                """)
+                .param("minSecretVotes", minSecretVotes).query(Poll.class).list();
     }
 
     public List<Choice> findChoices(Collection<UUID> polls) {
@@ -75,7 +92,7 @@ public class PollRepository {
      */
     Optional<Locked> lock(UUID id) {
         return jdbc.sql("""
-                select author_id, kind, closes_at > clock_timestamp() as open
+                select author_id, kind, closes_at > clock_timestamp() as open, kept_by
                 from polls where id = :id for update""")
                 .param("id", id).query(Locked.class).optional();
     }
@@ -145,6 +162,16 @@ public class PollRepository {
 
     void close(UUID poll) {
         jdbc.sql("update polls set closes_at = clock_timestamp() where id = :poll").param("poll", poll).update();
+    }
+
+    /** Se alguém já guardou, fica o nome de quem guardou primeiro. */
+    void keep(UUID poll, UUID member) {
+        jdbc.sql("update polls set kept_by = :member, kept_at = now() where id = :poll and kept_by is null")
+                .param("poll", poll).param("member", member).update();
+    }
+
+    void undoKeep(UUID poll) {
+        jdbc.sql("update polls set kept_by = null, kept_at = null where id = :poll").param("poll", poll).update();
     }
 
     /**

@@ -10,6 +10,7 @@ import jakarta.servlet.http.Cookie;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -90,8 +91,19 @@ abstract class GroupTestBase extends IntegrationTest {
         return JsonPath.read(textOf(viewer, "/api/polls/" + poll), "$");
     }
 
+    /** As enquetes do Início: as abertas e depois as encerradas. */
     protected List<Map<String, Object>> list(Cookie viewer) throws Exception {
-        return JsonPath.read(textOf(viewer, "/api/polls"), "$");
+        List<Map<String, Object>> polls = new ArrayList<>(home(viewer, "$.open[*]"));
+        polls.addAll(home(viewer, "$.news[*].poll[?(@.id)]"));
+        return polls;
+    }
+
+    protected <T> List<T> home(Cookie viewer, String path) throws Exception {
+        return JsonPath.read(textOf(viewer, "/api/home"), path);
+    }
+
+    protected <T> List<T> history(Cookie viewer, String path) throws Exception {
+        return JsonPath.read(textOf(viewer, "/api/history"), path);
     }
 
     protected String textOf(Cookie viewer, String path) throws Exception {

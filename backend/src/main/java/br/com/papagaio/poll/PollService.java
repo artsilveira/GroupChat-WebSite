@@ -16,7 +16,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
-class PollService {
+public class PollService {
     private static final int MAX_QUESTION_LENGTH = 140;
     private static final int MAX_OPTION_LENGTH = 80;
     private static final int MIN_OPTIONS = 2;
@@ -37,12 +37,19 @@ class PollService {
         return view(List.of(found), viewer).getFirst();
     }
 
-    List<PollView> findRecent(UUID viewer) {
-        List<Poll> recent = polls.findRecent();
-        return recent.isEmpty() ? List.of() : view(recent, viewer);
+    /** As abertas e as novidades. */
+    public List<PollView> findForHome(UUID viewer) {
+        return view(polls.findForHome(), viewer);
+    }
+
+    public List<PollView> findForHistory(UUID viewer) {
+        return view(polls.findForHistory(PollView.MIN_SECRET_VOTES), viewer);
     }
 
     private List<PollView> view(List<Poll> found, UUID viewer) {
+        if (found.isEmpty()) {
+            return List.of();
+        }
         List<UUID> ids = found.stream().map(Poll::id).toList();
         Map<UUID, List<Choice>> choices =
                 polls.findChoices(ids).stream().collect(Collectors.groupingBy(Choice::pollId));
@@ -112,6 +119,31 @@ class PollService {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN);
             }
             polls.delete(poll);
+        });
+    }
+
+    /** Guarda na História. Só enquete comum: as outras entram sozinhas. */
+    void keep(UUID poll, UUID member) {
+        transaction.executeWithoutResult(status -> {
+            Locked current = lock(poll);
+            require(current.kind() == PollKind.COMMON);
+            if (current.open() || !polls.hasVotes(poll)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT);
+            }
+            polls.keep(poll, member);
+        });
+    }
+
+    void undoKeep(UUID poll, UUID member) {
+        transaction.executeWithoutResult(status -> {
+            Locked current = lock(poll);
+            if (current.keptBy() == null) {
+                return;
+            }
+            if (!member.equals(current.keptBy()) && !member.equals(current.authorId())) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+            }
+            polls.undoKeep(poll);
         });
     }
 

@@ -88,6 +88,9 @@ class WhoSaidTest extends GroupTestBase {
 
         for (Cookie viewer : List.of(arthur, bia, caio, davi)) {
             assertThat(as(viewer, get("/api/quotes/" + hiddenQuote())).getStatus()).isEqualTo(404);
+            assertThat(home(viewer, "$.withYou")).isEmpty();
+            assertThat(home(viewer, "$.news")).isEmpty();
+            assertThat(history(viewer, "$")).isEmpty();
         }
     }
 
@@ -277,7 +280,8 @@ class WhoSaidTest extends GroupTestBase {
         List<String> seen = new ArrayList<>();
         for (Cookie viewer : List.of(arthur, bia, caio, davi)) {
             seen.add(textOf(viewer, "/api/polls/" + poll));
-            seen.add(textOf(viewer, "/api/polls"));
+            seen.add(textOf(viewer, "/api/home"));
+            seen.add(textOf(viewer, "/api/history"));
         }
         return seen;
     }

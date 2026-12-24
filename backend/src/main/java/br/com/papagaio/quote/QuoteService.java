@@ -23,7 +23,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
-class QuoteService {
+public class QuoteService {
     private static final int MAX_TEXT_LENGTH = 300;
     private static final int MAX_CONTEXT_LENGTH = 200;
     /** Quem digita "24" no lugar de "2024" recebe um aviso, e não uma frase do Império Romano. */
@@ -46,7 +46,19 @@ class QuoteService {
         return view(List.of(findRevealed(quote)), viewer).getFirst();
     }
 
+    public List<QuoteView> findAll(UUID viewer) {
+        return view(quotes.findAll(), viewer);
+    }
+
+    /** As que esperam em "Com você" e as novidades, da mais nova para a mais antiga. */
+    public List<QuoteView> findForHome(UUID viewer) {
+        return view(quotes.findForHome(viewer), viewer);
+    }
+
     private List<QuoteView> view(List<Quote> found, UUID viewer) {
+        if (found.isEmpty()) {
+            return List.of();
+        }
         List<UUID> ids = found.stream().map(Quote::id).toList();
         Map<UUID, List<Reaction>> reactions =
                 quotes.findReactions(ids).stream().collect(Collectors.groupingBy(Reaction::quoteId));

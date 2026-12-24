@@ -25,11 +25,6 @@ class PollController {
         this.polls = polls;
     }
 
-    @GetMapping
-    List<PollView> recent(Authentication member) {
-        return polls.findRecent(idOf(member));
-    }
-
     @GetMapping("/{id}")
     PollView poll(@PathVariable UUID id, Authentication member) {
         return polls.find(id, idOf(member));
@@ -70,6 +65,18 @@ class PollController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@PathVariable UUID id, Authentication member) {
         polls.delete(id, idOf(member));
+    }
+
+    @PostMapping("/{id}/keep")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void keep(@PathVariable UUID id, Authentication member) {
+        polls.keep(id, idOf(member));
+    }
+
+    @DeleteMapping("/{id}/keep")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void undoKeep(@PathVariable UUID id, Authentication member) {
+        polls.undoKeep(id, idOf(member));
     }
 
     /** Um parâmetro List<String> separaria pelas vírgulas uma opção que chegasse sozinha. */

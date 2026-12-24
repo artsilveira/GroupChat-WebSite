@@ -213,7 +213,7 @@ alter table polls
 
 **Limites:** frase com até 300 caracteres, com quebras de linha. Contexto com até 200. `saidBy` precisa estar no grupo. Datas futuras ou antes de 1900 dão 400. Sem data, vale hoje.
 
-- [ ] **1. Escrever `QuoteTest`:**
+- [x] **1. Escrever `QuoteTest`:**
 
 | Teste | Confere |
 |---|---|
@@ -228,14 +228,14 @@ alter table polls
 | `reactingToADeletedQuoteIsNotFound` | 404 |
 | `whoLeavesStaysInTheQuote` | nome, reação e frases de quem saiu continuam |
 
-- [ ] **2. Rodar e ver falhar.** Depois, implementar. A reação usa `insert ... on conflict (quote_id, member_id) do update`.
-- [ ] **3. Rodar** `./mvnw test`. Esperado: todos passam. Commit: `Frases e reações`.
+- [x] **2. Rodar e ver falhar.** Depois, implementar. A reação usa `insert ... on conflict (quote_id, member_id) do update`.
+- [x] **3. Rodar** `./mvnw test`. Esperado: todos passam. Commit: `Frases e reações`.
 
 ### Tarefa 2: "Quem disse isso?"
 
 **Muda:** `POST /api/quotes` aceita `other` duas vezes. Com ele, a frase vira pergunta, e a resposta traz o código **da enquete**. Uma enquete ganha dois campos: `quote`, com a frase, e `quoteId`, nulo até encerrar.
 
-- [ ] **1. Escrever `WhoSaidTest`**, que lê o texto inteiro das respostas, e não só os campos esperados:
+- [x] **1. Escrever `WhoSaidTest`**, que lê o texto inteiro das respostas, e não só os campos esperados:
 
 | Teste | Confere |
 |---|---|
@@ -254,8 +254,8 @@ alter table polls
 | `deletingAnOpenQuestionDeletesTheQuote` | quem criou e o administrador apagam. Nada sobra em `quotes`, e quem disse não recebe aviso |
 | `deletingTheQuoteDeletesTheQuestion` | depois de revelada, quem disse apaga, e nada sobra em `polls` e `votes` |
 
-- [ ] **2. Rodar e ver falhar.** Depois, implementar. Quem apaga uma frase com pergunta bloqueia primeiro a enquete e depois a frase, na mesma ordem em todo lugar, para dois pedidos não ficarem esperando um pelo outro.
-- [ ] **3. Rodar** `./mvnw test`. Esperado: todos passam, inclusive os da etapa 3. Commit: `Quem disse isso?`.
+- [x] **2. Rodar e ver falhar.** Depois, implementar. Quem apaga uma frase com pergunta bloqueia primeiro a enquete e depois a frase, na mesma ordem em todo lugar, para dois pedidos não ficarem esperando um pelo outro.
+- [x] **3. Rodar** `./mvnw test`. Esperado: todos passam, inclusive os da etapa 3. Commit: `Quem disse isso?`.
 
 ### Tarefa 3: História e Início
 
@@ -268,7 +268,7 @@ alter table polls
 
 `GET /api/home` toma o lugar de `GET /api/polls`, que deixa de existir. Assim, um lugar só decide em que bloco cada item aparece.
 
-- [ ] **1. Escrever `HistoryTest`:**
+- [x] **1. Escrever `HistoryTest`:**
 
 | Teste | Confere |
 |---|---|
@@ -282,8 +282,8 @@ alter table polls
 | `nothingAppearsTwice` | com um item de cada tipo, nenhum está em dois blocos |
 | `newsLastsSevenDays` | pela data em que foi guardada, revelada ou encerrada, e não pela data da frase |
 
-- [ ] **2. Rodar e ver falhar.** Depois, implementar, e passar para `/api/home` os testes da etapa 3 que liam `GET /api/polls`, sem afrouxar nenhum.
-- [ ] **3. Rodar** `./mvnw test`. Esperado: todos passam. Commit: `História e Início`.
+- [x] **2. Rodar e ver falhar.** Depois, implementar, e passar para `/api/home` os testes da etapa 3 que liam `GET /api/polls`, sem afrouxar nenhum.
+- [x] **3. Rodar** `./mvnw test`. Esperado: todos passam. Commit: `História e Início`.
 
 ### Tarefa 4: Prévia e telas
 

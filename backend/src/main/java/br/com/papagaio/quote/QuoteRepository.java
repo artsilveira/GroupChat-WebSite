@@ -14,7 +14,7 @@ import org.springframework.stereotype.Repository;
 class QuoteRepository {
     record Quote(
             UUID id, String text, UUID saidById, String saidBy, UUID keptById, String keptBy, Instant keptAt,
-            String context, LocalDate saidOn, boolean yearOnly, UUID pollId) {
+            String context, LocalDate saidOn, boolean yearOnly, UUID pollId, boolean seen) {
 
         boolean canBeDeletedBy(UUID member, boolean admin) {
             return admin || member.equals(saidById) || member.equals(keptById);
@@ -32,7 +32,7 @@ class QuoteRepository {
     private static final String SELECT_QUOTE = """
             select q.id, text, said_by as said_by_id, said.display_name as said_by, q.kept_by as kept_by_id,
                 keeper.display_name as kept_by, coalesce(closes_at, q.created_at) as kept_at,
-                context, said_on, year_only, p.id as poll_id
+                context, said_on, year_only, p.id as poll_id, seen
             from quotes q
             join members said on said.id = said_by
             join members keeper on keeper.id = q.kept_by
@@ -49,6 +49,19 @@ class QuoteRepository {
         return jdbc.sql(SELECT_QUOTE + " and q.id = :id").param("id", id).query(Quote.class).optional();
     }
 
+    List<Quote> findAll() {
+        return jdbc.sql(SELECT_QUOTE).query(Quote.class).list();
+    }
+
+    /** As reveladas nos últimos 7 dias e as que a pessoa disse e ainda não abriu. */
+    List<Quote> findForHome(UUID viewer) {
+        return jdbc.sql(SELECT_QUOTE + """
+                 and (coalesce(closes_at, q.created_at) > now() - interval '7 days'
+                    or said_by = :viewer and not seen)
+                order by kept_at desc""")
+                .param("viewer", viewer).query(Quote.class).list();
+    }
+
     List<Reaction> findReactions(Collection<UUID> quotes) {
         return jdbc.sql("""
                 select quote_id, member_id, display_name as person, kind
@@ -58,10 +71,11 @@ class QuoteRepository {
                 .param("quotes", quotes).query(Reaction.class).list();
     }
 
+    /** Quem guarda a própria frase já a viu. */
     UUID create(UUID keeper, NewQuote quote) {
         return jdbc.sql("""
-                insert into quotes (group_id, said_by, kept_by, text, context, said_on, year_only)
-                select group_id, :saidBy, id, :text, :context, :saidOn, :yearOnly from members where id = :keeper
+                insert into quotes (group_id, said_by, kept_by, text, context, said_on, year_only, seen)
+                select group_id, :saidBy, id, :text, :context, :saidOn, :yearOnly, id = :saidBy from members where id = :keeper
                 returning id""")
                 .param("keeper", keeper)
                 .param("saidBy", quote.saidBy())

@@ -27,7 +27,6 @@ import org.springframework.mock.web.MockHttpServletResponse;
 class PollTest extends GroupTestBase {
     @ParameterizedTest
     @CsvSource({
-        "GET, /api/polls",
         "GET, /api/polls/ID",
         "POST, /api/polls",
         "POST, /api/polls/ID/edit",
