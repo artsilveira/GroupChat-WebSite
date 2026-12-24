@@ -66,10 +66,9 @@ function Blocks() {
   async function reload() {
     try {
       const latest = await load();
-      const { quote } = featured ?? {};
       // Encerrada, "Quem disse isso?" some daqui e aparece como frase.
       const revealed = [...latest.withYou, ...latest.news.map((item) => item.quote)].some(
-        (other) => other && other.text === quote,
+        (quote) => quote && quote.text === featured?.quote,
       );
       const missing = revealed ? 'A enquete já encerrou.' : GONE;
       setError(findPoll(latest, featuredId) ? '' : missing);
@@ -80,7 +79,7 @@ function Blocks() {
   }
 
   const otherOpen = open.filter((poll) => poll !== featured);
-  const otherNews = news.filter(({ poll }) => !poll || poll !== featured);
+  const otherNews = news.filter(({ poll }) => poll !== featured);
 
   return (
     <>
@@ -129,9 +128,9 @@ function Blocks() {
                   {describeNews(quote)}
                 </Line>
               ) : (
-                <Line key={poll!.id} to={`/enquetes/${poll!.id}`} title={poll!.question}>
-                  {describeResult(poll!)}
-                  {poll!.keptBy && `. ${poll!.keptBy} guardou na História`}
+                <Line key={poll.id} to={`/enquetes/${poll.id}`} title={poll.question}>
+                  {describeResult(poll)}
+                  {poll.keptBy && `. ${poll.keptBy} guardou na História`}
                 </Line>
               ),
             )}

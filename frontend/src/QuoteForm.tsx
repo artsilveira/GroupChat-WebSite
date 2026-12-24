@@ -1,8 +1,8 @@
-import { type SubmitEvent, useEffect, useState } from 'react';
+import { type InputHTMLAttributes, type SubmitEvent, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { create, get } from './api';
-import { checkText, Field } from './Field';
 import { Choice } from './Choice';
+import { checkText, Field } from './Field';
 import { LOAD_FAILED } from './Layout';
 import type { Person } from './PeoplePage';
 import { useAction } from './useAction';
@@ -203,26 +203,32 @@ function PeopleChoice({
       <legend className="mb-1.5 font-medium">{legend}</legend>
       <div className="flex flex-wrap gap-2">
         {people.map((person) => (
-          <label
+          <Chip
             key={person.id}
-            className="cursor-pointer rounded-xl border-2 border-line bg-surface px-3.5 py-2.5 font-medium wrap-anywhere outline-offset-2 outline-ink has-checked:border-accent has-checked:bg-bar has-focus-visible:outline-3 has-disabled:cursor-default has-disabled:text-muted"
+            type={type}
+            name={name}
+            checked={chosen.includes(person.id)}
+            disabled={full && !chosen.includes(person.id)}
+            onChange={() => onChoose(person.id)}
           >
-            <input
-              type={type}
-              name={name}
-              checked={chosen.includes(person.id)}
-              disabled={full && !chosen.includes(person.id)}
-              onChange={() => onChoose(person.id)}
-              className="sr-only"
-            />
             {person.displayName}
-          </label>
+          </Chip>
         ))}
       </div>
       <p role="alert" className="mt-1.5 text-sm font-medium text-danger empty:hidden">
         {problem}
       </p>
     </fieldset>
+  );
+}
+
+/** Uma escolha curta, que marca o botão inteiro. */
+function Chip({ children, ...input }: InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <label className="cursor-pointer rounded-xl border-2 border-line bg-surface px-3.5 py-2.5 font-medium wrap-anywhere outline-offset-2 outline-ink has-checked:border-accent has-checked:bg-bar has-focus-visible:outline-3 has-disabled:cursor-default has-disabled:text-muted">
+      <input {...input} className="sr-only" />
+      {children}
+    </label>
   );
 }
 
@@ -257,19 +263,15 @@ function WhenChoice({ when, onChoose, asking }: WhenProps) {
         <legend className="mb-1.5 font-medium">Quando foi</legend>
         <div className="flex flex-wrap gap-2">
           {options.map(([option, label]) => (
-            <label
+            <Chip
               key={option}
-              className="cursor-pointer rounded-xl border-2 border-line bg-surface px-3.5 py-2.5 font-medium outline-offset-2 outline-ink has-checked:border-accent has-checked:bg-bar has-focus-visible:outline-3"
+              type="radio"
+              name="when"
+              checked={option === when}
+              onChange={() => onChoose(option)}
             >
-              <input
-                type="radio"
-                name="when"
-                checked={option === when}
-                onChange={() => onChoose(option)}
-                className="sr-only"
-              />
               {label}
-            </label>
+            </Chip>
           ))}
         </div>
         {asking && <p className="mt-1.5 text-sm text-muted">Só aparece depois da resposta.</p>}

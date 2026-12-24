@@ -6,7 +6,8 @@ import { describeResult, type PollData } from './Poll';
 import { describeDay, describeHits, type QuoteData, yearOf } from './Quote';
 
 /** Uma frase ou uma enquete, nunca as duas. */
-export type Item = { date: string; quote: QuoteData | null; poll: PollData | null };
+export type Item =
+  { date: string; quote: QuoteData; poll: null } | { date: string; quote: null; poll: PollData };
 
 export function HistoryPage() {
   const [items, setItems] = useState<Item[]>();
@@ -45,8 +46,8 @@ export function HistoryPage() {
                     {quote.result && quote.result.total > 0 && `. ${describeHits(quote.result)}`}
                   </Line>
                 ) : (
-                  <Line key={poll!.id} to={`/enquetes/${poll!.id}`} title={poll!.question}>
-                    {describeResult(poll!)}
+                  <Line key={poll.id} to={`/enquetes/${poll.id}`} title={poll.question}>
+                    {describeResult(poll)}
                   </Line>
                 ),
               )}
