@@ -1,12 +1,12 @@
 # Etapa 3: Enquetes
 
-Status: aguardando aprovação · 24/12/2026
+Status: aprovado · 24/12/2026
 
 **Objetivo:** criar uma enquete, enviar ao grupo do WhatsApp, e alguém abrir o link, votar e ver o resultado.
 
 **Arquitetura:** os dois tipos de enquete usam as mesmas tabelas e as mesmas rotas. O que muda é o que cada pessoa pode ver, e isso é decidido em um lugar só, no servidor. A página de uma enquete sai do servidor já com a pergunta, para o WhatsApp montar a prévia.
 
-**Stack:** a mesma, sem dependência nova.
+**Stack:** a mesma, sem dependência nova no site. O teste da tela de login usa Vitest e jsdom, que ficam só no desenvolvimento.
 
 **Referências:** [plano.md](../plano.md), [concepcao.md](../concepcao.md), [experiencia.md](../experiencia.md), [identidade.md](../identidade.md)
 
@@ -85,6 +85,7 @@ backend/src/main/java/br/com/papagaio/
   poll/PollRepository.java      SQL
   poll/PollView.java            o que uma pessoa pode ver de uma enquete
   (muda: web/PageController)
+backend/src/main/resources/application.properties   endereço oficial do site
 backend/src/main/resources/db/migration/V4__polls.sql
 backend/src/test/java/br/com/papagaio/
   PollTest.java, PollSecrecyTest.java
@@ -92,8 +93,9 @@ backend/src/test/java/br/com/papagaio/
 frontend/src/
   Poll.tsx                      a enquete, igual no Início e na página dela
   PollPage.tsx, PollForm.tsx
+  LoginPage.test.tsx            senha errada não sai da tela de login
   ShareLink.tsx                 "Enviar" e "Copiar link", extraído de NewLink.tsx
-  (mudam: App, Layout, HomePage, LoginPage, NewLink, api)
+  (mudam: App, Layout, HomePage, LoginPage, NewLink, api e o package.json)
 ```
 
 ---
@@ -180,6 +182,7 @@ Dentro de `options`, `votes` e `voters` são `null` quando a pessoa ainda não p
 | `editNeverLosesAVote` | edição e primeiro voto ao mesmo tempo, várias vezes: nunca os dois dão certo |
 | `authorAndAdministratorDelete` | 403 para outro membro; depois de apagar, 404 e nenhuma linha em `poll_options` e `votes` |
 | `listShowsOpenAndRecentPolls` | uma aberta, uma encerrada há 6 dias e nenhuma encerrada há 8 |
+| `oldClosedPollOpensOnlyByTheLink` | encerrada há 8 dias, ela não aparece em `GET /api/polls`, mas `GET /api/polls/{id}` dá 200 com `open` falso e o resultado: votos e nomes na comum, só os totais em "Quem merece?" com três votos |
 | `whoLeavesStaysInThePoll` | o nome, o voto e as enquetes de quem saiu continuam |
 
 - [ ] **2. Escrever `PollSecrecyTest`**, que lê o texto inteiro da resposta, e não só os campos esperados:
@@ -207,21 +210,33 @@ O WhatsApp lê o HTML sem login e sem executar JavaScript. Ele [exige](https://d
 
 | Teste | Confere |
 |---|---|
-| `pollPageHasTheQuestionInThePreview` | sem login, `og:title` é a pergunta, `og:description` é "Enquete no Papagaio" e `og:url` é o endereço pedido, com `https` |
+| `pollPageHasTheQuestionInThePreview` | sem login, `og:title` é a pergunta, `og:description` é "Enquete no Papagaio" e `og:url` é o endereço oficial seguido de `/enquetes/{id}` |
+| `previewIgnoresTheAddressInTheRequest` | com `Host`, `X-Forwarded-Host`, `X-Forwarded-Proto` e `Forwarded` inventados, `og:url` continua no endereço oficial, e o endereço inventado não aparece no HTML |
 | `previewShowsNothingElse` | o HTML não contém as opções, os nomes dos membros nem o de quem criou |
 | `questionNeverBecomesCode` | uma pergunta com `"><script>alert(1)</script>` e `&` sai escapada |
 | `unknownPollOpensTheCommonPage` | enquete apagada, código inventado e código cortado abrem a página sem prévia, com 200 |
 
 As três páginas novas entram também em `sitePagesOpenWithoutLogin`.
 
-- [ ] **2. Rodar e ver falhar.** Depois, implementar em `PageController`: as marcas entram logo antes de `</head>`, com `HtmlUtils.htmlEscape`. O endereço vem do próprio pedido, porque nenhum código guarda o endereço do site.
+- [ ] **2. Rodar e ver falhar.** Depois, implementar em `PageController`: as marcas entram logo antes de `</head>`, com `HtmlUtils.htmlEscape`. `og:url` junta `papagaio.public-url` com o código da enquete, e nunca usa o endereço que veio no pedido, porque quem visita pode inventá-lo. A propriedade fica em `application.properties`, com o endereço oficial, então o Render não ganha uma variável nova. Nos testes ela tem outro valor, para provar que é dela que o endereço sai. A seção "Publicar" do `README.md` passa a dizer que trocar de endereço é editar os dois lugares.
 - [ ] **3. Rodar** `./mvnw test`. Esperado: todos passam. Commit: `Prévia das enquetes no WhatsApp`.
 
 ### Tarefa 3: Telas
 
 **Usa:** todas as rotas anteriores.
 
-- [ ] **1. Voltar para onde a pessoa estava.** Em `api.ts`, um 401 guarda o endereço atual em `sessionStorage` antes de abrir `/entrar`. `LoginPage` lê, apaga e volta para ele. Fica no navegador, e não no endereço, para ninguém montar um link do Papagaio que leve a outro site.
+- [ ] **1. Voltar para onde a pessoa estava.** Em `api.ts`, um 401 tem dois significados:
+  - **Em `/api/login`, é usuário ou senha errados.** A resposta volta para `LoginPage`, que mostra o aviso. Nada é guardado e ninguém é redirecionado.
+  - **Em qualquer outra rota, a pessoa não está conectada ou a sessão venceu.** O endereço atual vai para `sessionStorage`, e `/entrar` abre.
+
+  `LoginPage` só lê e apaga esse endereço depois do 204, para um erro de senha não perder o caminho de volta. Ele fica no navegador, e não no endereço da página, para ninguém montar um link do Papagaio que leve a outro site.
+
+  Antes de implementar, instalar Vitest e jsdom em `devDependencies`, criar `npm test` e escrever `LoginPage.test.tsx`:
+
+| Teste | Confere |
+|---|---|
+| `wrongPasswordStaysOnTheLoginPage` | com um endereço de enquete guardado, `/api/login` responde 401: a tela continua em `/entrar`, mostra "Usuário ou senha incorretos.", fez um pedido de login só, e o endereço continua guardado. Na tentativa seguinte, o 204 abre a enquete |
+
 - [ ] **2. `ShareLink`**, extraído de `NewLink`: "Enviar" e "Copiar link". O texto do convite continua em `NewLink`.
 - [ ] **3. `Poll`**, usado no Início e na página:
   - Quem perguntou, a pergunta, as opções e uma linha com "3 votos, fecha em 4 dias".
@@ -248,7 +263,7 @@ As três páginas novas entram também em `sitePagesOpenWithoutLogin`.
   - Bloco vazio não aparece, e não há aviso de que está vazio.
 - [ ] **7. `Layout`:** o **+** entra no meio da barra, com o nome "Criar" para leitores de tela.
 - [ ] **8. Conferir** no navegador, em 390 px, claro, escuro e só com teclado: criar os dois tipos, votar, trocar o voto, editar, encerrar, apagar, abrir um link sem estar conectado, prazo vencido com a página aberta, pergunta de 140 caracteres sem espaços e as mensagens de erro. No painel de rede, as respostas de uma "Quem merece?" aberta não trazem votos nem nomes.
-- [ ] **9. Commit:** `Telas das enquetes`.
+- [ ] **9. Rodar** `npm test` e `npm run build`. Esperado: passam. Commit: `Telas das enquetes`.
 
 ### Tarefa 4: Publicar e validar
 
