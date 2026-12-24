@@ -1,6 +1,6 @@
 # Etapa 4: Frases e História
 
-Status: aguardando aprovação · 24/12/2026
+Status: aprovado · 24/12/2026
 
 **Objetivo:** guardar uma frase, perguntar "Quem disse isso?" e ver o resultado na História.
 
@@ -10,13 +10,13 @@ Status: aguardando aprovação · 24/12/2026
 
 **Referências:** [plano.md](../plano.md), [concepcao.md](../concepcao.md), [experiencia.md](../experiencia.md), [identidade.md](../identidade.md), [etapa-3.md](etapa-3.md)
 
-## Para você decidir na revisão
+## Decisões
 
-O que os documentos aprovados não diziam. Cada linha já traz a minha recomendação. **A 5 muda uma regra aprovada.**
+O que os documentos aprovados não diziam, e o que ficou decidido. A 5 mudou uma regra que já existia.
 
-| # | Decisão | Recomendação | Por quê |
+| # | Decisão | Escolha | Por quê |
 |---|---|---|---|
-| 1 | Quais são as reações | **Decidido por você:** emojis, os mesmos do Facebook. 👍 Curtir, ❤️ Amei, 🥰 Força, 😂 Haha, 😮 Uau, 😢 Triste e 😡 Grr | Todo mundo já conhece. O desenho é o do próprio celular, porque as imagens do Facebook são deles |
+| 1 | Quais são as reações | Emojis, os mesmos do Facebook. 👍 Curtir, ❤️ Amei, 🥰 Força, 😂 Haha, 😮 Uau, 😢 Triste e 😡 Grr | Todo mundo já conhece. O desenho é o do próprio celular, porque as imagens do Facebook são deles |
 | 2 | Quantas reações por pessoa | Uma por frase. Tocar em outra troca, tocar na mesma tira | Entre nove pessoas, uma só já diz tudo. Diferente do voto, dá para tirar, porque não decide nada |
 | 3 | Quem vê as reações | Todos, com os nomes. Quem disse a frase também pode reagir | Saber quem riu é a graça, e um 😡 vindo do próprio autor também |
 | 4 | Contexto e data em "Quem disse isso?" | Escondidos até a revelação | "No aniversário do Caio" entregaria a resposta sem ninguém perceber |
@@ -27,7 +27,7 @@ O que os documentos aprovados não diziam. Cada linha já traz a minha recomenda
 | 9 | O que o WhatsApp mostra de uma frase guardada | "Uma frase no Papagaio", sem a frase nem o nome | Quem tem o link vê a prévia sem entrar. É igual para qualquer endereço de frase, então também não confirma se ela existe |
 | 10 | Guardar na História uma enquete comum sem nenhum voto | Não dá | Não houve resultado para lembrar |
 
-Se você aprovar a 5, a regra também é ajustada em `concepcao.md`, para os documentos não se contradizerem.
+As dez foram aprovadas em 24/12/2026. A 5 também foi ajustada em `concepcao.md`.
 
 ## O que já estava aprovado
 

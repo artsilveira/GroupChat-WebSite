@@ -80,7 +80,7 @@ Quem disse é avisado no topo do Início quando a frase é guardada. Em "Quem di
 
 - Quem criou encerra quando quiser. Sem isso, a enquete fecha em sete dias.
 - O voto pode ser trocado até o encerramento.
-- A enquete só pode ser editada antes do primeiro voto. Depois, só apagada.
+- A enquete só pode ser editada antes do primeiro voto. Depois, só apagada. "Quem disse isso?" não é editada em nenhum momento, porque traz as palavras de outra pessoa: para corrigir, apagar e criar de novo.
 
 **Quem do grupo?**
 
@@ -186,6 +186,7 @@ Tirar do perfil é reversível, não avisa ninguém e só afeta o perfil. Apagar
 - Apagar uma frase apaga também a enquete "Quem disse isso?" ligada a ela.
 - Antes da revelação, só quem criou essa enquete e o administrador podem apagá-la. A frase é apagada junto, definitivamente: não aparece no perfil nem na História, e quem disse não recebe aviso.
 - Depois da revelação, quem disse pode apagar a frase, o que também remove a enquete e seu registro na História. O direito só começa aí para não indicar a autoria.
+- Uma frase não pode ser editada, só apagada e guardada de novo.
 - Quem disse uma frase pode apagá-la sem negociar com ninguém. O controle sobre as próprias palavras vale mais do que preservar uma frase engraçada.
 
 ### Acesso e WhatsApp
