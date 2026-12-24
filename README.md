@@ -46,7 +46,7 @@ Na pasta `frontend`, `npm run build` confere os tipos e `npm run format` arruma 
 
 ## Publicar
 
-O site fica em <https://papagaio.onrender.com>. Este é o único lugar onde o endereço está escrito: nenhum código depende dele.
+O site fica em <https://papagaio.onrender.com>. Se ele mudar, edite aqui e em `papagaio.public-url`, no `backend/src/main/resources/application.properties`, que é o endereço usado na prévia dos links.
 
 Para publicar, use **Manual Deploy** no painel do Render, que constrói o `Dockerfile` do último commit da branch escolhida. Um envio ao GitHub não publica nada sozinho, porque o serviço não está conectado à conta do GitHub. O endereço de conferência é `/saude`. As variáveis do `.env.example` são definidas no painel do Render, com os dados da conexão direta do Neon, sem o pooler:
 

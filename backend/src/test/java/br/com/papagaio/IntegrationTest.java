@@ -20,7 +20,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** Sobe a aplicação inteira com um PostgreSQL de verdade, compartilhado por todas as classes de teste. */
-@SpringBootTest(properties = {"ADMIN_USERNAME=", "ADMIN_PASSWORD="})
+@SpringBootTest(properties = {"ADMIN_USERNAME=", "ADMIN_PASSWORD=", "papagaio.public-url=https://oficial.test"})
 // Sem a impressão das falhas, que mostraria a senha enviada e confundiria os testes de vazamento.
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
 public abstract class IntegrationTest {
